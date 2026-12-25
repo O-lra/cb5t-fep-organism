@@ -1,6 +1,6 @@
 # Meu — Local CB5T + FEP-AI Cognitive Organism (`v21.2` → `v22.0` → `v23.0`)
 
-**Author:** `O-l`
+**Author:** `O-l` ｜ **X (Twitter):** https://x.com/Olauec
 
 **Meu（メウ / ミュー）** は、**Cybernetic Big Five Theory × Free Energy Principle & Active Inference** の理論枠組み（DeYoung, 2015; Safron & DeYoung, 2021; Safron & Sheikhbahaee, 2023）を、**個人 PC 1 台・完全ローカル・API 課金ゼロ** で動くエンドツーエンド人工人格／人工生命コアとして実装し、**同一の外側モジュール（2 層 RAG・多人数 ToM・声帯 LLM・`/api/v1/*`）のまま頭脳コアを 3 段階で進化・比較検証した** オープンソースリファレンス実装です。
 
