@@ -1,0 +1,24 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Runtime agent memories, weights, and generated creations (keep repo clean & private)
+memories_v21/
+*.db
+*.db-journal
+*.db-wal
+*.pt
+*.pth
+
+# Local secrets & OS artifacts
+.env
+.env.*
+.DS_Store
+Thumbs.db

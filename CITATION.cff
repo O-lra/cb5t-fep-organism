@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "CB5T + FEP-AI Cognitive Organism (v21.2): End-to-End Local Active Inference & Dual-Layer RAG Prototype"
+message: "If you use this software or its experimental benchmarks, please cite it as below."
+type: software
+version: "21.2.0"
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/asariharuki897-lang/cb5t-fep-organism"
+authors:
+  - name: "asariharuki897-lang"
+keywords:
+  - active-inference
+  - free-energy-principle
+  - cybernetic-big-five-theory
+  - cognitive-architecture
+  - local-llm
+  - artificial-life
+  - theory-of-mind
+  - retrieval-augmented-generation
+abstract: >-
+  An end-to-end local cognitive organism prototype implementing Cybernetic Big Five Theory
+  and the Free Energy Principle / Active Inference (CB5T + FEP-AI) on a single consumer PC
+  with zero paid APIs. Demotes a local 4B LLM to a grounded vocal tract controlled by a
+  PyTorch visual world model (MobileNetV3-Small + 128x128 VAE), Big Five precision-weighted
+  continuous 5D MPPI planning, multi-step causal graph with counterfactual regret, dual-layer
+  768d SQLite RAG with Ebbinghaus forgetting and sleep consolidation, multi-speaker Theory of
+  Mind, and an embodiment-agnostic /api/v1/* interface for Game and Companion Robot clients.

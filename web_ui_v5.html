@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyTorch 4複合人工人格 v21（CB5T + FEP-AI 統合実装：Big Five精度重み・768dニューラルゲート・多段因果反実仮想・多人数ToM・電池自律）</title>
+  <style>
+    :root { --bg:#0b101b; --card:#131b2e; --border:#24314d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:"Segoe UI","Meiryo",sans-serif; background:var(--bg); color:var(--text); font-size:13px; }
+    .topbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:12px 18px; background:#0f1626; border-bottom:1px solid var(--border); }
+    .title { font-size:16px; font-weight:700; }
+    .sub { font-size:11px; color:var(--muted); }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    button, select, input { background:#1e293b; color:var(--text); border:1px solid #334155; border-radius:6px; padding:6px 10px; font-size:12px; }
+    button { cursor:pointer; }
+    button.primary { background:#0284c7; border-color:#0ea5e9; font-weight:600; }
+    button.tab.active { background:#0284c7; border-color:#38bdf8; font-weight:700; }
+    .pill { background:#0f172a; border:1px solid var(--border); border-radius:999px; padding:3px 10px; font-size:12px; font-family:monospace; }
+    .main { max-width:1360px; margin:0 auto; padding:16px; display:grid; grid-template-columns:1.05fr 0.95fr; gap:14px; }
+    @media(max-width:960px){ .main{ grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+    .card h2 { margin:0 0 8px; font-size:13px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; }
+    .canvas-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .cbox { background:#0b1120; border:1px solid #1e293b; border-radius:8px; padding:8px; text-align:center; }
+    .cbox div { font-size:11px; color:var(--muted); margin-bottom:6px; }
+    canvas.pix { width:100%; max-width:200px; aspect-ratio:1/1; image-rendering:pixelated; image-rendering:crisp-edges; border:1px solid #334155; border-radius:4px; background:#000; }
+    canvas.hires { width:100%; max-width:200px; aspect-ratio:4/3; border:1px solid #38bdf8; border-radius:4px; background:#000; }
+    .grid5 { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+    .stat { background:#0b1120; border:1px solid #1e293b; border-radius:6px; padding:6px; text-align:center; font-family:monospace; }
+    .stat small { display:block; font-size:10px; color:var(--muted); }
+    .box { background:#0b1120; border:1px solid #1e293b; border-radius:8px; padding:9px; line-height:1.5; }
+    .ep-list { list-style:none; margin:6px 0 0; padding:0; max-height:85px; overflow-y:auto; font-family:monospace; font-size:11px; color:var(--muted); }
+    .ep-list li { border-left:2px solid #334155; padding-left:6px; margin-bottom:3px; }
+    .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+    .tag { display:inline-block; background:#1e293b; border:1px solid #334155; border-radius:999px; padding:2px 8px; font-size:11px; margin:2px 4px 2px 0; cursor:pointer; }
+    .tag:hover { border-color:var(--accent); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="title">4複合人工人格 v21（CB5T + FEP-AI エンドツーエンド統合実装：Big Five 精度重み・768d ニューラルゲート・多段因果反実仮想・多人数ToM）</div>
+      <div class="sub">DeYoung &amp; Safron の Cybernetic Big Five × Active Inference を 2層物理分離RAG・声帯LLM・仮想身体で具現化（ポート8785）</div>
+    </div>
+    <div class="controls">
+      <select id="mode-sel">
+        <option value="cam" selected>📷 VLM高解像度カメラ (320×240)</option>
+        <option value="sim">🌐 4体仮想空間 (32×32)</option>
+      </select>
+      <button id="btn-webcam">実WebカメラON</button>
+      <button id="btn-ear" title="実マイクの音量・ピッチ・鋭さを身体感覚として聴く">👂 耳(音トーン)OFF</button>
+      <select id="scene-sel">
+        <option value="smile">テスト: 笑顔の人</option>
+        <option value="angry">テスト: 怒った人(接近)</option>
+        <option value="food">テスト: 緑の果物</option>
+        <option value="dark">テスト: 暗い未知の部屋(質問テスト)</option>
+      </select>
+      <button id="btn-play" class="primary">⏸ 一時停止</button>
+      <button id="btn-sleep">💤 睡眠・夢リプレイ</button>
+      <button id="btn-reset" title="個体体験DB・経験的因果テーブルを初期化（中立一般知識526語は保持）">リセット</button>
+      <span class="pill">VFE <strong id="v-vfe">0.00</strong></span>
+      <span class="pill">LLM: <strong id="v-llm">fallback</strong></span>
+    </div>
+  </header>
+
+  <main class="main">
+    <section style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <h2>
+          <span>視覚 &amp; PyTorch VAE 再構成・潜在逆再生</span>
+          <span class="row">
+            個体:
+            <button class="tab active" data-ag="A">A</button>
+            <button class="tab" data-ag="B">B</button>
+            <button class="tab" data-ag="C">C</button>
+            <button class="tab" data-ag="D">D</button>
+          </span>
+        </h2>
+        <div class="canvas-grid">
+          <div class="cbox"><div id="lbl-1">1. カメラ入力 (320×240)</div><canvas id="c-hires" width="320" height="240" class="hires"></canvas><canvas id="c-world" width="32" height="32" class="pix" style="display:none"></canvas></div>
+          <div class="cbox"><div>2. PyTorch 高解像度入力 (128→64)</div><canvas id="c-obs" width="64" height="64" class="pix"></canvas></div>
+          <div class="cbox"><div>3. PyTorch VAE 再構成 (64×64)</div><canvas id="c-recon" width="64" height="64" class="pix"></canvas></div>
+          <div class="cbox"><div id="lbl-replay">4. 潜在逆再生 (64×64)</div><canvas id="c-replay" width="64" height="64" class="pix"></canvas></div>
+          <div class="cbox" style="grid-column:span 2;">
+            <div id="lbl-future">5. 連続MPPI 3手先未来情景 (64×64) ＆ 3D首振り視野</div>
+            <div style="display:flex;justify-content:center;gap:12px;align-items:center;flex-wrap:wrap;">
+              <canvas id="c-future" width="64" height="64" class="pix" style="max-width:128px;"></canvas>
+              <canvas id="c-3d" width="180" height="120" class="hires" style="max-width:180px;"></canvas>
+            </div>
+            <div id="v-future-plan" style="font-size:11px;color:#38bdf8;margin-top:4px;">-</div>
+            <div id="v-head" style="font-size:11px;color:#a7f3d0;margin-top:2px;">首振り: yaw 0° / pitch 0°</div>
+          </div>
+        </div>
+        <div class="box" style="margin-top:8px;font-size:11px;">
+          壁の裏側記憶(空間): <strong id="v-occluded" style="color:#fbbf24;">なし</strong> ｜ 視覚: <strong id="v-vis-back" style="color:#7dd3fc;">-</strong> ｜ 聴覚トーン: <strong id="v-audio" style="color:#f472b6;">静寂</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>動的知識（クリックで潜在逆再生）</span><span id="v-vlm-back" class="tag">local-semantic</span></h2>
+        <div class="box" style="margin-bottom:8px;">
+          <div id="v-scene" style="color:var(--accent);margin-bottom:4px;">周囲を観察中...</div>
+          <div id="v-concepts">まだ新しい対象を記憶していません。</div>
+        </div>
+        <h2><span>仲間会議 ＆ A〜D自律会話（<span id="v-event">朝</span>）</span><button id="btn-council">🗣 会議を開く</button></h2>
+        <ul class="ep-list" id="council-list" style="max-height:70px;"></ul>
+        <ul class="ep-list" id="peer-chat-list" style="max-height:70px;color:#93c5fd;"></ul>
+        <h2 style="margin-top:8px;"><span>手続き型デジタル表現サンドボックス（SVG描画・日記・6音列）</span><span class="row"><button id="btn-create">🎨 今すぐ表現</button><button id="btn-play-melody">🎵 6音列を聴く</button></span></h2>
+        <div class="row" style="align-items:flex-start;">
+          <div id="v-art-box" style="min-width:162px;min-height:102px;background:#0b1120;border:1px solid #1e293b;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:11px;">まだ創作なし</div>
+          <ul class="ep-list" id="creation-list" style="flex:1;max-height:102px;margin-top:0;"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <h2><span>複合感情 &amp; 葛藤メタ認知</span><span id="v-acc" style="font-family:monospace;color:#34d399;">達成 0回 / 睡眠 0回</span></h2>
+        <div class="grid5" id="emo-grid"></div>
+        <div class="grid5" id="phys-grid" style="margin-top:6px;"></div>
+        <div class="grid5" id="drive-grid" style="margin-top:6px;"></div>
+        <div class="box" style="margin-top:6px;font-size:11px;color:#fde68a;">
+          沈黙時の自発連想(DMN): <span id="v-dmn">-</span>
+        </div>
+        <div class="box" style="margin-top:8px;font-size:12px;">
+          相手モデル: <strong id="v-pm">-</strong> ｜ ToM: <strong id="v-tom">-</strong> ｜ 方針: <strong id="v-sp" style="color:var(--accent)">-</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>自律目標・約束（完了判定つき）</span></h2>
+        <ul class="ep-list" id="goal-list"></ul>
+        <h2 style="margin-top:8px;"><span>3層記憶（核 ＋ 重要度選別エピソード）</span><span id="v-ep-cnt" style="font-family:monospace;">0件</span></h2>
+        <div class="box" id="v-core" style="color:#a7f3d0;font-size:12px;margin-bottom:4px;">-</div>
+        <ul class="ep-list" id="ep-list"></ul>
+      </div>
+
+      <div class="card">
+        <h2><span>自己物語・一般知識接地・因果ルール・長期目標</span><span id="v-kb-sz" class="tag">KB 0件</span></h2>
+        <div class="box" style="font-size:11px;margin-bottom:6px;">
+          <div><strong>発達段階:</strong> <span id="v-stage" style="color:#f472b6;">幼年期</span></div>
+          <div style="margin-top:4px;"><strong>自己物語:</strong> <span id="v-narrative" style="color:#e2e8f0;">-</span></div>
+          <div style="margin-top:4px;"><strong>検索済み一般知識:</strong> <span id="v-kb-hits" style="color:#7dd3fc;">-</span></div>
+          <div style="margin-top:4px;"><strong>メタ認知/反実仮想:</strong> <span id="v-revisions" style="color:#fcd34d;">なし</span></div>
+          <div style="margin-top:4px;"><strong>多段因果計画:</strong> <span id="v-msplan" style="color:#a7f3d0;">探索中</span> ｜ <strong>適応メタ欲求:</strong> <span id="v-metaw" style="color:#c084fc;">-</span></div>
+          <div style="margin-top:4px;"><strong>768dニューラルゲート:</strong> <span id="v-ngate" style="color:#38bdf8;">待機中</span> ｜ <strong>電池/充電:</strong> <span id="v-batt" style="color:#34d399;">88% (0回)</span></div>
+          <div style="margin-top:4px;"><strong>CB5T (Big Five &amp; α/β):</strong> <span id="v-cb5t" style="color:#f472b6;">計算中...</span></div>
+          <div style="margin-top:4px;"><strong>FEP-AI 精度重み (π):</strong> <span id="v-prec" style="color:#93c5fd;">-</span></div>
+        </div>
+        <ul class="ep-list" id="rule-list" style="max-height:70px;"></ul>
+        <ul class="ep-list" id="ltg-list" style="max-height:75px;"></ul>
+      </div>
+
+      <div class="card">
+        <h2><span>接地LLM対話（Epistemic質問・自発発話対応）</span><span id="v-proactive" class="tag">応答</span></h2>
+        <div class="box" id="v-speech" style="min-height:48px;">読み込み中...</div>
+        <div class="row" style="margin-top:8px;">
+          <select id="speaker-sel" title="話者ごとの独立した相手モデル（多人数ToM）">
+            <option value="ユーザーA" selected>👤 ユーザーA</option>
+            <option value="ユーザーB">👤 ユーザーB</option>
+            <option value="優しい人">😊 優しい人</option>
+            <option value="厳しい人">😠 厳しい人</option>
+          </select>
+          <input id="chat-in" type="text" placeholder="話しかける (話者切替で相手別の信頼・警戒を検証可能)..." style="flex:1;" />
+          <button id="btn-mic" title="マイクで音声入力">🎤 声で話す</button>
+          <button id="btn-tts" title="声帯読み上げ切替">🔇 声帯OFF</button>
+          <button id="btn-send" class="primary">送信</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>声帯・目の接続（Ollamaローカル無制限 / Gemini / OpenAI）</span></h2>
+        <div class="row">
+          <select id="api-prov">
+            <option value="ollama">Ollama ローカル (モデル名を入力例: gemma3:4b)</option>
+            <option value="gemini">Gemini API</option>
+            <option value="openai">OpenAI API</option>
+          </select>
+          <input id="api-key" type="password" placeholder="APIキー または Ollamaモデル名(例: gemma3:4b)..." style="flex:1;" />
+          <button id="btn-key">接続</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <video id="vid" autoplay playsinline muted style="display:none"></video>
+  <canvas id="c-down" width="128" height="128" style="display:none"></canvas>
+
+  <script>
+    const CLIENT_ID = 'tab_' + Math.random().toString(36).slice(2, 10);
+    let running = true, camMode = true, useWebcam = false, useEar = false, audioCtx = null, analyser = null, freqBuf = null, prevEnergy = 0, synthTick = 0, modeSeq = 0, pollAbort = null, ttsEnabled = false, lastSpoken = '', chatPending = false;
+
+    function sampleAudioTone() {
+      if (!useEar || !analyser || !freqBuf) return null;
+      analyser.getByteFrequencyData(freqBuf);
+      let sum = 0, wSum = 0;
+      for (let i = 0; i < freqBuf.length; i++) {
+        const v = freqBuf[i] / 255.0;
+        sum += v;
+        wSum += v * (i / freqBuf.length);
+      }
+      const vol = Math.min(1.0, (sum / freqBuf.length) * 2.5);
+      const pitch = sum > 0.001 ? Math.min(1.0, wSum / sum) : 0.0;
+      const rough = Math.min(1.0, Math.abs(vol - prevEnergy) * 2.2);
+      prevEnergy = vol;
+      return { volume: vol, pitch: pitch, roughness: rough };
+    }
+    const ctx3d = document.getElementById('c-3d').getContext('2d');
+
+    function draw3DRoom(yaw, pitch, fear, relief) {
+      const w = 180, h = 120;
+      ctx3d.fillStyle = '#070b14';
+      ctx3d.fillRect(0, 0, w, h);
+      const cx = w / 2 - yaw * 0.9;
+      const cy = h / 2 - pitch * 0.8;
+      // Perspective 3D wireframe room
+      ctx3d.strokeStyle = '#334155';
+      ctx3d.lineWidth = 1;
+      const bw = 64, bh = 42;
+      const bx = cx - bw / 2, by = cy - bh / 2;
+      ctx3d.strokeRect(bx, by, bw, bh);
+      [[0,0,bx,by],[w,0,bx+bw,by],[0,h,bx,by+bh],[w,h,bx+bw,by+bh]].forEach(([x1,y1,x2,y2]) => {
+        ctx3d.beginPath(); ctx3d.moveTo(x1,y1); ctx3d.lineTo(x2,y2); ctx3d.stroke();
+      });
+      // Safe zone glow (blue) & caution indicator (red) inside 3D view
+      ctx3d.fillStyle = 'rgba(56,189,248,0.45)';
+      ctx3d.beginPath(); ctx3d.arc(cx + 22, cy + 12, 8 + relief * 0.04, 0, Math.PI * 2); ctx3d.fill();
+      if (fear > 15) {
+        ctx3d.fillStyle = 'rgba(251,113,133,0.65)';
+        ctx3d.beginPath(); ctx3d.arc(cx - 24, cy + 8, 6 + fear * 0.05, 0, Math.PI * 2); ctx3d.fill();
+      }
+      // Center gaze reticle
+      ctx3d.strokeStyle = '#38bdf8';
+      ctx3d.beginPath(); ctx3d.moveTo(w/2-6, h/2); ctx3d.lineTo(w/2+6, h/2); ctx3d.moveTo(w/2, h/2-6); ctx3d.lineTo(w/2, h/2+6); ctx3d.stroke();
+    }
+    const CW = 320, CH = 240, prevFrame = new Float32Array(CW * CH);
+    const cHires = document.getElementById('c-hires');
+    const ctxHires = cHires.getContext('2d', { willReadFrequently: true });
+    const ctxDown = document.getElementById('c-down').getContext('2d', { willReadFrequently: true });
+    const vid = document.getElementById('vid');
+    const ctxs = {
+      world: document.getElementById('c-world').getContext('2d'),
+      obs: document.getElementById('c-obs').getContext('2d'),
+      recon: document.getElementById('c-recon').getContext('2d'),
+      replay: document.getElementById('c-replay').getContext('2d'),
+      future: document.getElementById('c-future').getContext('2d'),
+    };
+
+    function drawRGB(ctx, arr, sz = 64) {
+      const img = ctx.createImageData(sz, sz);
+      for (let i=0,j=0; i<arr.length && j<img.data.length; i+=3,j+=4) { img.data[j]=arr[i]; img.data[j+1]=arr[i+1]; img.data[j+2]=arr[i+2]; img.data[j+3]=255; }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function drawSyntheticScene() {
+      synthTick++;
+      const t = synthTick * 0.14, sc = document.getElementById('scene-sel').value;
+      ctxHires.fillStyle = sc === 'dark' ? '#090d16' : '#1e293b';
+      ctxHires.fillRect(0, 0, CW, CH);
+      if (sc === 'smile' || sc === 'angry') {
+        const ang = sc === 'angry', scale = (ang ? 1 + 0.16*Math.sin(t*2) : 1 + 0.04*Math.sin(t)) * 1.8;
+        ctxHires.save(); ctxHires.translate(CW/2 + Math.sin(t*0.7)*(ang?18:8), CH/2); ctxHires.scale(scale, scale);
+        ctxHires.fillStyle = ang ? '#fca5a5' : '#fde68a'; ctxHires.beginPath(); ctxHires.arc(0,0,34,0,Math.PI*2); ctxHires.fill();
+        ctxHires.fillStyle = '#0f172a'; ctxHires.beginPath(); ctxHires.arc(-12,-8,4,0,Math.PI*2); ctxHires.arc(12,-8,4,0,Math.PI*2); ctxHires.fill();
+        ctxHires.strokeStyle = ang ? '#991b1b' : '#334155'; ctxHires.lineWidth = 3;
+        ctxHires.beginPath();
+        if (ang) { ctxHires.moveTo(-20,-18); ctxHires.lineTo(-6,-12); ctxHires.moveTo(20,-18); ctxHires.lineTo(6,-12); }
+        else { ctxHires.moveTo(-18,-16); ctxHires.quadraticCurveTo(-12,-20,-6,-16); ctxHires.moveTo(6,-16); ctxHires.quadraticCurveTo(12,-20,18,-16); }
+        ctxHires.stroke();
+        ctxHires.beginPath();
+        if (ang) ctxHires.arc(0,18,12,Math.PI*1.15,Math.PI*1.85); else ctxHires.arc(0,6,14,0.15*Math.PI,0.85*Math.PI);
+        ctxHires.stroke(); ctxHires.restore();
+      } else if (sc === 'food') {
+        ctxHires.fillStyle = '#14532d'; ctxHires.fillRect(0, CH*0.7, CW, CH*0.3);
+        ctxHires.fillStyle = '#22c55e'; ctxHires.beginPath(); ctxHires.arc(CW/2 + Math.cos(t)*16, CH/2 + Math.sin(t)*10, 44, 0, Math.PI*2); ctxHires.fill();
+      } else {
+        ctxHires.fillStyle = '#1e293b'; ctxHires.beginPath(); ctxHires.arc(CW/2 + Math.sin(t)*48, CH/2, 34, 0, Math.PI*2); ctxHires.fill();
+      }
+    }
+
+    function extractFrame() {
+      const img = ctxHires.getImageData(0, 0, CW, CH).data;
+      let sumLum=0, sumR=0, sumB=0, sumG=0, sumMot=0, sumEdge=0, sumCen=0;
+      const n = CW * CH;
+      const cx0 = CW * 0.25, cx1 = CW * 0.75, cy0 = CH * 0.20, cy1 = CH * 0.80, cenArea = (cx1 - cx0) * (cy1 - cy0);
+      for (let y=0; y<CH; y++) for (let x=0; x<CW; x++) {
+        const i=(y*CW+x)*4, r=img[i]/255, g=img[i+1]/255, b=img[i+2]/255, lum=(r+g+b)/3;
+        sumLum+=lum; sumR+=Math.max(0,r-(g+b)*0.5); sumB+=Math.max(0,b-(r+g)*0.5); sumG+=Math.max(0,g-(r+b)*0.5);
+        const pi=y*CW+x; sumMot+=Math.abs(lum-prevFrame[pi]); prevFrame[pi]=lum;
+        if (x>0) sumEdge+=Math.abs(lum-(img[i-4]+img[i-3]+img[i-2])/(3*255));
+        if (x>=cx0&&x<cx1&&y>=cy0&&y<cy1) sumCen+=lum;
+      }
+      const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+      const z4=clamp(sumMot/n*12,0,1), z1=clamp(sumR/n*4.5,0,1);
+      const z8=[clamp(sumLum/n*1.4,0,1), z1, clamp(sumB/n*4.5,0,1), clamp(sumG/n*4.5,0,1), z4, clamp(sumEdge/n*14,0,1), clamp(sumCen/cenArea*1.4,0,1), clamp(z4*0.7+z1*0.5,0,1)];
+      ctxDown.drawImage(cHires, 0, 0, 128, 128);
+      const d = ctxDown.getImageData(0, 0, 128, 128).data;
+      const u8 = new Uint8Array(128 * 128 * 3);
+      for (let i=0, k=0; i<d.length; i+=4, k+=3) { u8[k]=d[i]; u8[k+1]=d[i+1]; u8[k+2]=d[i+2]; }
+      let bin = '';
+      for (let i=0; i<u8.length; i+=8192) bin += String.fromCharCode.apply(null, u8.subarray(i, i+8192));
+      return { z8, rgb128_b64: btoa(bin), jpeg_b64: cHires.toDataURL('image/jpeg', 0.75), audio: sampleAudioTone(), client_id: CLIENT_ID, visible: document.visibilityState === 'visible' };
+    }
+
+    function applyState(s) {
+      const sz = s.img_size || 64;
+      if (!camMode) drawRGB(ctxs.world, s.world_rgb, 32);
+      drawRGB(ctxs.obs, s.obs_rgb, sz);
+      drawRGB(ctxs.recon, s.recon_rgb, sz);
+      drawRGB(ctxs.replay, s.replay_rgb, sz);
+      if (s.future_rgb) drawRGB(ctxs.future, s.future_rgb, sz);
+      document.getElementById('v-future-plan').textContent = s.future_plan?.summary || '-';
+      const occl = s.occluded_memories || [];
+      document.getElementById('v-occluded').textContent = occl.length ? occl.map(m => `${m.name}(信頼${m.confidence})`).join(', ') : 'なし';
+      document.getElementById('v-vis-back').textContent = s.vision_backend || 'mobilenet_v3_small';
+      const au = s.audio_state || { tone_label: '静寂', volume: 0 };
+      document.getElementById('v-audio').textContent = `${au.tone_label} (音量${Math.round((au.volume||0)*100)}%)`;
+
+      const rs = s.rag_stats || {};
+      const cs = s.causal_stats || {};
+      document.getElementById('v-kb-sz').textContent = `知識RAG ${rs.semantic_count || 0} [${rs.embed_backend || ''}] / 記憶 ${rs.episodic_count || 0}(圧縮${rs.consolidated_count || 0}) / 多段遷移 ${cs.transitions || 0} / 反実仮想 ${cs.counterfactuals || 0}`;
+      document.getElementById('v-event').textContent = s.world_event || s.day_phase || '朝';
+      document.getElementById('peer-chat-list').innerHTML = (s.peer_chat_log || []).map(x => `<li>${x}</li>`).join('');
+      const traits = (s.crystallized_traits || []).join(' / ') || '形成中';
+      document.getElementById('v-stage').textContent = `${s.life_stage || '幼年期'} (経験${s.total_exp || 0}｜結晶化気質: ${traits})`;
+      document.getElementById('v-narrative').textContent = s.narrative_identity || '-';
+      document.getElementById('v-kb-hits').textContent = (s.relevant_knowledge || []).join(' / ') || '該当なし';
+      const cfTop = (s.counterfactual_insights || [])[0] || (s.belief_revisions || [])[0] || 'なし';
+      document.getElementById('v-revisions').textContent = cfTop;
+      const msp = s.multistep_plan || {};
+      document.getElementById('v-msplan').textContent = msp.best_chain ? `${msp.best_chain} (期待${msp.best_value})` : '遷移蓄積中';
+      const dw = s.drive_weights || {};
+      document.getElementById('v-metaw').textContent = `好奇${(dw.curiosity||1).toFixed(2)} 安全${(dw.safety||1).toFixed(2)} 社交${(dw.social||1).toFixed(2)} 表現${(dw.creation||1).toFixed(2)} 自律${(dw.autonomy||1).toFixed(2)}`;
+      const ng = s.neural_gate || {};
+      document.getElementById('v-ngate').textContent = ng.route ? `${ng.route} (${JSON.stringify(ng.scores || {})})` : '待機中';
+      document.getElementById('v-batt').textContent = `${Math.round(s.battery ?? 88)}% (充電${s.charge_count || 0}回)`;
+      const cb = s.cb5t || {};
+      const tr = cb.traits || {}, mt = cb.meta_traits || {}, pr = cb.precisions || {};
+      if (tr.N !== undefined) {
+        document.getElementById('v-cb5t').textContent = `N=${tr.N.toFixed(2)} O=${tr.O.toFixed(2)} E=${tr.E.toFixed(2)} A=${tr.A.toFixed(2)} C=${tr.C.toFixed(2)} ｜ 安定性α=${mt.Stability.toFixed(2)} / 可塑性β=${mt.Plasticity.toFixed(2)}`;
+        document.getElementById('v-prec').textContent = `π_threat=${pr.pi_threat} π_epi=${pr.pi_epistemic} π_rew=${pr.pi_reward} π_goal=${pr.pi_goal}`;
+      }
+      document.getElementById('rule-list').innerHTML = (s.causal_rules || []).map(r => `<li>[因果 ${r.confidence}] ${r.rule}</li>`).join('');
+      document.getElementById('ltg-list').innerHTML = (s.long_term_goals || []).map(g => `<li>[長期目標 ${Math.round((g.progress||0)*100)}%] ${g.title}</li>`).join('');
+
+      document.getElementById('v-vfe').textContent = s.vfe.toFixed(2);
+      document.getElementById('v-llm').textContent = s.llm_backend;
+      document.getElementById('lbl-replay').textContent = `4. 潜在逆再生 (${s.replay_label})`;
+      document.getElementById('v-acc').textContent = `達成 ${s.self_model.accomplishments||0}回 / 睡眠 ${s.sleep_count||0}回`;
+      document.getElementById('v-ep-cnt').textContent = `${s.total_episodes}件`;
+      if (!chatPending) {
+        document.getElementById('v-speech').textContent = s.speech;
+      }
+      if (ttsEnabled && s.speech && s.speech !== lastSpoken && 'speechSynthesis' in window) {
+        lastSpoken = s.speech;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(s.speech);
+        u.lang = 'ja-JP';
+        window.speechSynthesis.speak(u);
+      }
+      const hp = s.head_pose || { yaw: 0, pitch: 0 };
+      document.getElementById('v-head').textContent = `首振り: yaw ${hp.yaw}° / pitch ${hp.pitch}°`;
+      draw3DRoom(hp.yaw || 0, hp.pitch || 0, s.emotions?.fear || 0, s.emotions?.relief || 0);
+      document.getElementById('v-dmn').textContent = s.dmn_thought || '-';
+      const ph = s.physiology || { energy: 88, sleepiness: 12, boredom: 15, loneliness: 20 };
+      document.getElementById('phys-grid').innerHTML = [
+        ['体力', Math.round(ph.energy) + '%', '#34d399'],
+        ['眠気', Math.round(ph.sleepiness) + '%', '#818cf8'],
+        ['退屈', Math.round(ph.boredom) + '%', '#fbbf24'],
+        ['孤独', Math.round(ph.loneliness) + '%', '#f472b6'],
+        ['沈黙', (s.idle_ticks || 0) + 't', '#94a3b8'],
+      ].map(([l, v, c]) => `<div class="stat"><small>${l}</small><strong style="color:${c}">${v}</strong></div>`).join('');
+      const hd = s.higher_drives || { aesthetics: 44, creativity: 40, pride: 36, autonomy_drive: 32 };
+      document.getElementById('drive-grid').innerHTML = [
+        ['美意識', Math.round(hd.aesthetics) + '%', '#67e8f9'],
+        ['創作欲', Math.round(hd.creativity) + '%', '#fde047'],
+        ['プライド', Math.round(hd.pride) + '%', '#fb923c'],
+        ['自立反発', Math.round(hd.autonomy_drive) + '%', '#f87171'],
+        ['表現総数', (s.creation_total ?? (s.creation_history || []).length) + '件', '#a7f3d0'],
+      ].map(([l, v, c]) => `<div class="stat"><small>${l}</small><strong style="color:${c}">${v}</strong></div>`).join('');
+      if (s.creation_svg) document.getElementById('v-art-box').innerHTML = s.creation_svg;
+      window._lastMelody = s.creation_melody || { notes_hz: [] };
+      document.getElementById('creation-list').innerHTML = (s.creation_history || []).length === 0
+        ? '<li>創作欲が高まると自動で描きます</li>'
+        : s.creation_history.map(c => `<li>#${c.tick} [${c.kind}] ${c.summary}</li>`).join('');
+      document.getElementById('v-proactive').textContent = s.asking_unknown ? 'Epistemic質問!' : (s.is_proactive ? '自発発話!' : '通常応答');
+      document.getElementById('v-proactive').style.color = (s.is_proactive || s.asking_unknown) ? '#fbbf24' : '#94a3b8';
+
+      const vlm = s.vlm || {};
+      document.getElementById('v-vlm-back').textContent = vlm.backend || 'local';
+      document.getElementById('v-scene').textContent = vlm.scene_summary || '';
+
+      const concepts = Object.entries(s.dynamic_concepts || {});
+      const cEl = document.getElementById('v-concepts');
+      cEl.innerHTML = concepts.length === 0 ? 'まだなし' : concepts.map(([k, v]) => {
+        const val = Number(v.valence || 0);
+        const att = Number(v.attachment || 0);
+        const lbl = v.emotion_label || '中立';
+        const note = v.affect_note || '';
+        const col = val >= 0.2 ? '#34d399' : (val <= -0.15 ? '#fb7185' : '#94a3b8');
+        return `<span class="tag c-tag" data-name="${k}" title="${note}">${k} <strong style="color:${col}">[${lbl} ${val>=0?'+':''}${val.toFixed(2)} / 愛着${att.toFixed(2)}]</strong> (${v.count})</span>`;
+      }).join('');
+      cEl.querySelectorAll('.c-tag').forEach(el => el.onclick = () => post('/api/replay_concept', { name: el.dataset.name }));
+
+      document.getElementById('council-list').innerHTML = (s.council_log || []).map(x => `<li>${x}</li>`).join('');
+      document.getElementById('goal-list').innerHTML = (s.active_goals || []).length === 0
+        ? '<li>まだ目標・約束はありません</li>'
+        : s.active_goals.map(g => `<li style="color:${g.done?'#34d399':'#e2e8f0'}">${g.done?'✔ [達成]':'○ [進行中]'} ${g.text}</li>`).join('');
+
+      const pm = s.partner_model || {};
+      const spkSel = document.getElementById('speaker-sel');
+      if (s.active_speaker && Array.from(spkSel.options).some(o => o.value === s.active_speaker)) {
+        spkSel.value = s.active_speaker;
+      }
+      document.getElementById('v-pm').textContent = `[${s.active_speaker || 'ユーザーA'}] 信頼${((pm.trust||0.35)*100).toFixed(0)}% / 親和${((pm.warmth||0.5)*100).toFixed(0)}% / 警戒${((pm.caution_toward||0.3)*100).toFixed(0)}% (${pm.relation_style || '様子見'})`;
+      document.getElementById('v-tom').textContent = `${s.tom?.user_emotion||'中立'}/${s.tom?.user_intent||'雑談'}`;
+      document.getElementById('v-sp').textContent = s.social_policy_jp || '共有';
+
+      document.getElementById('v-core').textContent = s.core_identity;
+      document.getElementById('ep-list').innerHTML = s.episodes.map(e => `<li>#${e.tick} [重要:${Math.round(e.imp)}] ${e.text}</li>`).join('');
+
+      document.getElementById('emo-grid').innerHTML = [
+        ['恐怖', Math.round(s.emotions.fear), '#fb7185'],
+        ['安堵', Math.round(s.emotions.relief), '#38bdf8'],
+        ['焦り', Math.round(s.emotions.anxiety), '#fbbf24'],
+        ['信頼', Math.round(s.emotions.trust * 100) + '%', '#34d399'],
+        ['葛藤', Math.round(s.conflict) + '%', '#c084fc'],
+      ].map(([l, v, c]) => `<div class="stat"><small>${l}</small><strong style="color:${c}">${v}</strong></div>`).join('');
+
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.ag === s.selected));
+    }
+
+    let pollInFlight = false;
+    async function post(url, body={}, isPoll=false) {
+      if (isPoll && pollInFlight) return;
+      const seq = modeSeq;
+      if (isPoll) pollInFlight = true;
+      try {
+        const r = await fetch(url, {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(body)
+        });
+        const data = await r.json();
+        if (seq === modeSeq) applyState(data);
+      } catch (e) { if (e.name !== 'AbortError') console.warn(e); }
+      finally { if (isPoll) pollInFlight = false; }
+    }
+
+    document.getElementById('mode-sel').onchange = (e) => {
+      modeSeq++;
+      if (pollAbort) pollAbort.abort();
+      camMode = e.target.value === 'cam';
+      document.getElementById('c-hires').style.display = camMode ? 'inline-block' : 'none';
+      document.getElementById('c-world').style.display = camMode ? 'none' : 'inline-block';
+      document.getElementById('lbl-1').textContent = camMode ? '1. カメラ入力 (320×240)' : '1. 身体環境 (32×32)';
+      post(camMode ? '/api/camera_frame' : '/api/step', camMode ? { ...extractFrame(), force: true } : { steps: 1 });
+    };
+    document.getElementById('scene-sel').onchange = () => {
+      if (camMode) {
+        drawSyntheticScene();
+        post('/api/camera_frame', { ...extractFrame(), force: true });
+      }
+    };
+    document.getElementById('btn-webcam').onclick = async () => {
+      if (useWebcam) { useWebcam = false; document.getElementById('btn-webcam').textContent = '実WebカメラON'; return; }
+      try {
+        vid.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+        useWebcam = true; camMode = true;
+        document.getElementById('mode-sel').value = 'cam';
+        document.getElementById('btn-webcam').textContent = 'テスト映像へ';
+      } catch (e) { alert('Webカメラ許可がないためテスト映像で動作します。'); }
+    };
+    document.getElementById('btn-ear').onclick = async (e) => {
+      if (useEar) { useEar = false; e.target.textContent = '👂 耳(音トーン)OFF'; return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        freqBuf = new Uint8Array(analyser.frequencyBinCount);
+        src.connect(analyser);
+        useEar = true;
+        e.target.textContent = '👂 耳(音トーン)ON';
+      } catch (err) { alert('マイク許可がないため聴覚トーンは無効です。'); }
+    };
+    document.getElementById('btn-play').onclick = (e) => { running = !running; e.target.textContent = running ? '⏸ 一時停止' : '▶ 再生'; };
+    document.getElementById('btn-sleep').onclick = () => post('/api/sleep');
+    document.getElementById('btn-council').onclick = () => post('/api/council');
+    document.getElementById('btn-create').onclick = () => post('/api/create_now');
+    document.getElementById('btn-play-melody').onclick = () => {
+      const m = window._lastMelody || { notes_hz: [261.6, 329.6, 392.0, 523.3], tempo_ms: 280 };
+      const notes = (m.notes_hz && m.notes_hz.length) ? m.notes_hz : [261.6, 329.6, 392.0, 440.0];
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      notes.forEach((hz, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = hz;
+        gain.gain.setValueAtTime(0.14, ctx.currentTime + idx * (m.tempo_ms || 280) / 1000);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (idx + 0.9) * (m.tempo_ms || 280) / 1000);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * (m.tempo_ms || 280) / 1000);
+        osc.stop(ctx.currentTime + (idx + 1.0) * (m.tempo_ms || 280) / 1000);
+      });
+    };
+    document.getElementById('btn-reset').onclick = () => post('/api/reset');
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => post('/api/select', { name: b.dataset.ag }));
+    async function sendChatMessage(txt) {
+      const msg = (txt || '').trim();
+      if (!msg || chatPending) return;
+      const inp = document.getElementById('chat-in');
+      const btn = document.getElementById('btn-send');
+      const sp = document.getElementById('v-speech');
+      chatPending = true;
+      inp.value = '';
+      btn.disabled = true;
+      btn.textContent = '生成中...';
+      const spk = document.getElementById('speaker-sel').value || 'ユーザーA';
+      sp.textContent = `💬 [${spk}]「${msg}」への応答を声帯モデルが生成中...（CPU時は20〜45秒ほどかかります）`;
+      try {
+        const r = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg, speaker_id: spk })
+        });
+        const data = await r.json();
+        chatPending = false;
+        applyState(data);
+      } catch (e) {
+        chatPending = false;
+        sp.textContent = '通信エラーが発生しました。もう一度お試しください。';
+      } finally {
+        chatPending = false;
+        btn.disabled = false;
+        btn.textContent = '送信';
+      }
+    }
+    document.getElementById('btn-send').onclick = () => sendChatMessage(document.getElementById('chat-in').value);
+    document.getElementById('chat-in').onkeydown = (e) => { if (e.key === 'Enter') sendChatMessage(e.target.value); };
+    document.getElementById('speaker-sel').onchange = (e) => post('/api/select_speaker', { speaker_id: e.target.value });
+    document.getElementById('btn-tts').onclick = (e) => {
+      ttsEnabled = !ttsEnabled;
+      e.target.textContent = ttsEnabled ? '🔊 声帯ON' : '🔇 声帯OFF';
+    };
+    document.getElementById('btn-mic').onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert('このブラウザは音声入力に未対応です。'); return; }
+      const rec = new SR();
+      rec.lang = 'ja-JP';
+      rec.onresult = (ev) => {
+        const txt = ev.results[0][0].transcript;
+        document.getElementById('chat-in').value = txt;
+        sendChatMessage(txt);
+      };
+      rec.start();
+    };
+    document.getElementById('btn-key').onclick = () => post('/api/set_key', { provider: document.getElementById('api-prov').value, key: document.getElementById('api-key').value });
+
+    fetch('/api/state').then(r => r.json()).then(applyState);
+    setInterval(() => {
+      if (!running || pollInFlight || document.visibilityState !== 'visible') return;
+      if (camMode) {
+        if (useWebcam && vid.readyState >= 2) ctxHires.drawImage(vid, 0, 0, CW, CH);
+        else drawSyntheticScene();
+        post('/api/camera_frame', extractFrame(), true);
+      } else {
+        post('/api/step', { steps: 2 }, true);
+      }
+    }, 700);
+  </script>
+</body>
+</html>

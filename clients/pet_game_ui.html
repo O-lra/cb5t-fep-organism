@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CB5T + FEP-AI コンパニオンペット（共通 /api/v1 クライアント）</title>
+  <style>
+    :root { --bg:#0d1322; --card:#162038; --border:#273659; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Segoe UI","Meiryo",sans-serif; background:radial-gradient(circle at top, #172544, #0a0f1c 70%); color:var(--text); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:18px; }
+    .wrap { width:100%; max-width:760px; display:flex; flex-direction:column; gap:14px; }
+    .hdr { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .hdr h1 { margin:0; font-size:17px; }
+    .hdr a { color:var(--accent); font-size:12px; text-decoration:none; }
+    .stage { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; display:flex; flex-direction:column; align-items:center; position:relative; }
+    .bubble { background:#0b1224; border:1px solid #334155; border-radius:14px; padding:12px 16px; width:100%; min-height:56px; line-height:1.55; font-size:14px; margin-bottom:10px; }
+    .pet-svg { width:260px; height:220px; cursor:pointer; user-select:none; transition:transform .25s ease; }
+    .pet-svg:active { transform:scale(0.96); }
+    .bars { width:100%; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
+    .bar { background:#0b1224; border:1px solid #1e293b; border-radius:10px; padding:8px; text-align:center; font-size:12px; }
+    .bar small { display:block; color:var(--muted); font-size:10px; }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; width:100%; justify-content:center; margin-top:12px; }
+    button, select, input { background:#1e293b; color:var(--text); border:1px solid #334155; border-radius:10px; padding:8px 12px; font-size:13px; }
+    button { cursor:pointer; }
+    button.primary { background:#0284c7; border-color:#38bdf8; font-weight:600; }
+    button.soft { background:#1e3a5f; border-color:#38bdf8; }
+    .chat-row { display:flex; gap:8px; width:100%; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:10px; }
+    .chat-row input { flex:1; }
+    .meta { font-size:11px; color:var(--muted); text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <h1>🐾 コンパニオン人工生命ペット（共通 <code>/api/v1</code> ゲームクライアント）</h1>
+      <a href="/">🔬 研究モニター UI へ切替</a>
+    </div>
+
+    <div class="stage">
+      <div class="bubble" id="speech">こんにちは！頭をクリックして撫でたり、話しかけたりしてみてね。</div>
+
+      <svg id="pet" class="pet-svg" viewBox="0 0 260 220" title="クリックで頭を撫でる（POST /api/v1/touch）">
+        <!-- Tail -->
+        <path id="tail" d="M 192 156 Q 232 135 230 105" stroke="#38bdf8" stroke-width="12" stroke-linecap="round" fill="none" />
+        <!-- Ears -->
+        <ellipse id="ear-l" cx="80" cy="58" rx="18" ry="36" fill="#1e3a5f" stroke="#38bdf8" stroke-width="3" transform="rotate(-18 80 58)" />
+        <ellipse id="ear-r" cx="180" cy="58" rx="18" ry="36" fill="#1e3a5f" stroke="#38bdf8" stroke-width="3" transform="rotate(18 180 58)" />
+        <!-- Body -->
+        <ellipse cx="130" cy="148" rx="68" ry="52" fill="#1d2d4e" stroke="#38bdf8" stroke-width="3" />
+        <!-- Head -->
+        <circle id="head" cx="130" cy="100" r="56" fill="#23375e" stroke="#7dd3fc" stroke-width="3" />
+        <!-- Blush -->
+        <ellipse id="blush-l" cx="96" cy="112" rx="10" ry="6" fill="#fb7185" opacity="0.35" />
+        <ellipse id="blush-r" cx="164" cy="112" rx="10" ry="6" fill="#fb7185" opacity="0.35" />
+        <!-- Eyes -->
+        <g id="eyes">
+          <circle id="eye-l" cx="108" cy="96" r="9" fill="#f8fafc" />
+          <circle id="eye-r" cx="152" cy="96" r="9" fill="#f8fafc" />
+          <circle id="pupil-l" cx="108" cy="96" r="4.5" fill="#0f172a" />
+          <circle id="pupil-r" cx="152" cy="96" r="4.5" fill="#0f172a" />
+        </g>
+        <!-- Mouth -->
+        <path id="mouth" d="M 118 118 Q 130 128 142 118" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round" fill="none" />
+        <!-- Thinking / Sleep badge -->
+        <text id="status-icon" x="195" y="42" font-size="24" fill="#fde047"></text>
+      </svg>
+
+      <div class="controls">
+        <button class="soft" id="btn-pet-head">🤚 頭をなでる</button>
+        <button class="soft" id="btn-pet-back">✋ 背中をなでる</button>
+        <button id="btn-poke">👆 強くつつく</button>
+        <button id="btn-sleep">💤 寝かせる（記憶整理）</button>
+        <button id="btn-tts">🔇 声OFF</button>
+      </div>
+
+      <div class="bars">
+        <div class="bar"><small>気分 / 電池</small><strong id="v-mood">calm / 88%</strong></div>
+        <div class="bar"><small>相手関係</small><strong id="v-rel">様子見</strong></div>
+        <div class="bar"><small>Big Five (α / β)</small><strong id="v-cb5t">-</strong></div>
+        <div class="bar"><small>サーボ角 (Pan/Tilt)</small><strong id="v-motor">0° / 0°</strong></div>
+      </div>
+    </div>
+
+    <div class="chat-row">
+      <select id="speaker-sel">
+        <option value="ユーザーA" selected>👤 ユーザーA</option>
+        <option value="優しい人">😊 優しい人</option>
+        <option value="厳しい人">😠 厳しい人</option>
+      </select>
+      <input id="chat-in" type="text" placeholder="話しかける（共通 /api/v1/chat 経由）..." />
+      <button id="btn-send" class="primary">送信</button>
+    </div>
+
+    <div class="meta" id="v-meta">共通 API: GET /api/v1/state ・ POST /api/v1/touch ・ POST /api/v1/chat ・ POST /api/v1/speaker</div>
+  </div>
+
+  <script>
+    let chatBusy = false, ttsOn = false, lastSpoken = '', tailPhase = 0;
+
+    function render(st) {
+      if (!st || !st.expression) return;
+      const e = st.expression, m = st.motor, p = st.personality, s = st.social, sp = st.speech;
+
+      if (!chatBusy && sp.text) {
+        document.getElementById('speech').textContent = sp.text;
+        if (ttsOn && sp.text !== lastSpoken && 'speechSynthesis' in window) {
+          lastSpoken = sp.text;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(sp.text);
+          u.lang = 'ja-JP';
+          window.speechSynthesis.speak(u);
+        }
+      }
+
+      // Gaze from head_yaw / head_pitch
+      const dx = Math.max(-4, Math.min(4, (m.head_yaw_deg || 0) / 14));
+      const dy = Math.max(-3, Math.min(3, (m.head_pitch_deg || 0) / 10));
+      document.getElementById('pupil-l').setAttribute('cx', 108 + dx);
+      document.getElementById('pupil-l').setAttribute('cy', 96 + dy);
+      document.getElementById('pupil-r').setAttribute('cx', 152 + dx);
+      document.getElementById('pupil-r').setAttribute('cy', 96 + dy);
+
+      // Ears droop with fear/caution/sleepiness
+      const droop = (e.ear_droop || 0) * 38;
+      document.getElementById('ear-l').setAttribute('transform', `rotate(${-18 - droop} 80 58)`);
+      document.getElementById('ear-r').setAttribute('transform', `rotate(${18 + droop} 180 58)`);
+      document.getElementById('blush-l').setAttribute('opacity', (e.blush || 0.2) * 0.75);
+      document.getElementById('blush-r').setAttribute('opacity', (e.blush || 0.2) * 0.75);
+
+      // Mouth shape from mood
+      const mouth = document.getElementById('mouth');
+      if (e.mood_label === 'happy') mouth.setAttribute('d', 'M 114 116 Q 130 134 146 116');
+      else if (e.mood_label === 'cautious') mouth.setAttribute('d', 'M 118 124 Q 130 116 142 124');
+      else if (e.mood_label === 'sleepy') mouth.setAttribute('d', 'M 124 121 Q 130 124 136 121');
+      else mouth.setAttribute('d', 'M 118 119 Q 130 126 142 119');
+
+      // Status icon (thinking / sleepy / curious)
+      const icon = document.getElementById('status-icon');
+      icon.textContent = (chatBusy || sp.chat_in_flight) ? '💭' : (e.mood_label === 'sleepy' ? '💤' : (e.mood_label === 'happy' ? '✨' : ''));
+
+      // Tail wag animation amplitude
+      tailPhase += 0.35 + (e.tail_wag || 0.2) * 1.1;
+      const tx = 230 + Math.sin(tailPhase) * (6 + (e.tail_wag || 0.2) * 18);
+      document.getElementById('tail').setAttribute('d', `M 192 156 Q 222 135 ${tx.toFixed(1)} 105`);
+
+      // Metrics
+      document.getElementById('v-mood').textContent = `${e.mood_label} / ${Math.round(e.battery)}%`;
+      document.getElementById('v-rel').textContent = `${s.active_speaker}: 信頼${Math.round(s.trust*100)}% / 警戒${Math.round(s.caution*100)}%`;
+      document.getElementById('v-cb5t').textContent = `α=${p.meta_traits.Stability} / β=${p.meta_traits.Plasticity}`;
+      document.getElementById('v-motor').textContent = `${m.head_yaw_deg}° / ${m.head_pitch_deg}°`;
+      document.getElementById('v-meta').textContent = `API v1 | Gate: ${sp.neural_gate?.route || 'idle'} | KB: ${sp.kb_size}語 | Stage: ${p.life_stage}`;
+    }
+
+    async function api(path, body = null) {
+      const opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+      const r = await fetch(path, opts);
+      return await r.json();
+    }
+
+    async function touch(zone) {
+      const spk = document.getElementById('speaker-sel').value;
+      const res = await api('/api/v1/touch', { zone, intensity: 0.85, speaker_id: spk });
+      if (res.state) render(res.state);
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById('chat-in');
+      const msg = inp.value.trim();
+      if (!msg || chatBusy) return;
+      const spk = document.getElementById('speaker-sel').value;
+      chatBusy = true;
+      inp.value = '';
+      document.getElementById('btn-send').disabled = true;
+      document.getElementById('status-icon').textContent = '💭';
+      document.getElementById('speech').textContent = `💭 うーん、考え中…（${spk}さんの言葉を聞いているよ）`;
+      try {
+        const res = await api('/api/v1/chat', { message: msg, speaker_id: spk });
+        chatBusy = false;
+        if (res.state) render(res.state);
+      } catch (err) {
+        chatBusy = false;
+        document.getElementById('speech').textContent = '通信エラーが起きました。もう一度話しかけてね。';
+      } finally {
+        chatBusy = false;
+        document.getElementById('btn-send').disabled = false;
+      }
+    }
+
+    document.getElementById('pet').onclick = () => touch('head');
+    document.getElementById('btn-pet-head').onclick = () => touch('head');
+    document.getElementById('btn-pet-back').onclick = () => touch('back');
+    document.getElementById('btn-poke').onclick = () => touch('poke_hard');
+    document.getElementById('btn-sleep').onclick = async () => { const res = await api('/api/v1/sleep', {}); if (res.state) render(res.state); };
+    document.getElementById('btn-tts').onclick = (e) => { ttsOn = !ttsOn; e.target.textContent = ttsOn ? '🔊 声ON' : '🔇 声OFF'; };
+    document.getElementById('speaker-sel').onchange = async (e) => { const res = await api('/api/v1/speaker', { speaker_id: e.target.value }); if (res.state) render(res.state); };
+    document.getElementById('btn-send').onclick = sendChat;
+    document.getElementById('chat-in').onkeydown = (e) => { if (e.key === 'Enter') sendChat(); };
+
+    async function poll() {
+      try { render(await api('/api/v1/state')); } catch (_) {}
+    }
+    poll();
+    setInterval(poll, 600);
+  </script>
+</body>
+</html>
