@@ -5,9 +5,9 @@ type: software
 version: "21.2.0"
 date-released: "2026-12-25"
 license: MIT
-repository-code: "https://github.com/asariharuki897-lang/cb5t-fep-organism"
+repository-code: "https://github.com/O-lra/cb5t-fep-organism"
 authors:
-  - name: "asariharuki897-lang"
+  - name: "O-lra"
 keywords:
   - active-inference
   - free-energy-principle
