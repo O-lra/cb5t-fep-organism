@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "CB5T + FEP-AI Cognitive Organism (v21.2 -> v22.0 -> v23.0): End-to-End Local Active Inference, Hierarchical Meta-Precision, and Local Cortical Microcircuit Reference"
+title: "Meu: Local CB5T + FEP-AI Cognitive Organism (v21.2 -> v22.0 -> v23.0)"
 message: "If you use this software or its 3-version comparison benchmarks, please cite it as below."
 type: software
 version: "23.0.0"
@@ -7,7 +7,7 @@ date-released: "2026-12-25"
 license: MIT
 repository-code: "https://github.com/O-lra/cb5t-fep-organism"
 authors:
-  - name: "O-lra"
+  - name: "O-l"
 keywords:
   - active-inference
   - free-energy-principle

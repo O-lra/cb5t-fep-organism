@@ -1,6 +1,8 @@
-# 公開・告知キット（Zenn / X / Reddit / 30秒デモ撮影台本）
+# Meu 公開・告知キット（Zenn / X / Reddit / 30秒デモ撮影台本）
 
-対象リポジトリ：**https://github.com/O-lra/cb5t-fep-organism**
+- システム名：**Meu**（`Meu v21.2` / `Meu v22.0` / `Meu v23.0`）
+- 制作者：**O-l**
+- 対象リポジトリ：**https://github.com/O-lra/cb5t-fep-organism**
 
 ---
 
@@ -8,7 +10,7 @@
 
 ### パターン A：メイン告知（1 ツイート目＋リプツリー）
 **【1 ツイート目】**
-> LLM を「脳」から「声帯」へ降格させ、**Cybernetic Big Five × 自由エネルギー原理（CB5T + FEP-AI）** で動く完全ローカル人工生命（API 課金ゼロ・個人 PC 1 台）を GitHub で公開しました。
+> LLM を「脳」から「声帯」へ降格させ、**Cybernetic Big Five × 自由エネルギー原理（CB5T + FEP-AI）** で動く完全ローカル人工生命 **「Meu」**（API 課金ゼロ・個人 PC 1 台）を GitHub で公開しました。
 >
 > ・未経験の思い出を捏造しない（0/6 vs 素のLLM 6/6, p=0.0022）
 > ・無関係な記憶の混入ゼロ（0/12 vs 制約LLM 7/12, p=0.0046）
@@ -42,7 +44,7 @@
 
 ## 2. Zenn / Qiita 記事投稿用メタ情報
 - **記事本文**：[TECH_ARTICLE_v21.md](./TECH_ARTICLE_v21.md)（冒頭または末尾に以下 2 行を添えてそのまま公開）
-  - **タイトル案**：`LLMを「脳」から「声帯」へ降格させ、Cybernetic Big Five × 自由エネルギー原理（CB5T+FEP-AI）を個人PC1台で実装・公開した話`
+  - **タイトル案**：`LLMを「脳」から「声帯」へ降格させた完全ローカル人工生命「Meu」（CB5T × 自由エネルギー原理）を個人PC1台で実装・公開した話`
   - **トピックタグ**：`AI`, `LLM`, `Python`, `PyTorch`, `Ollama`
   - **記事末尾の追記リンク**：
     > ソースコード・5シード検証ログ・ゲーム(`/pet`)＆ロボット共通 API は GitHub で MIT ライセンス公開しています（`v21.2` / `v22.0` / `v23.0`）：
@@ -52,7 +54,7 @@
 
 ## 3. Reddit (`r/LocalLLaMA`) 英語投稿テンプレート
 - **Title**：
-  `[Open Source] I demoted local Gemma-3 4B from "brain" to "vocal tract": End-to-end CB5T + Free Energy Principle cognitive organism (v21.2 -> v22 -> v23) running 100% locally on CPU`
+  `[Open Source] Meu: Demoting local Gemma-3 4B from "brain" to "vocal tract" — End-to-end CB5T + Free Energy Principle cognitive organism (v21.2 -> v22 -> v23) on CPU`
 - **Body**：
   > Hi r/LocalLLaMA!
   > I just open-sourced **CB5T + FEP-AI Cognitive Organism** (`MIT License`), a 100% local prototype (zero paid APIs, `gemma3:4b` + `paraphrase-multilingual` via Ollama, only `numpy`/`torch`/`torchvision` dependencies).
