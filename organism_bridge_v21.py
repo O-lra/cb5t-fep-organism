@@ -98,6 +98,7 @@ def build_embodiment_state(sim: Any, agent_name: Optional[str] = None) -> Dict[s
             "meta_traits": mt,
             "precisions": cb["precisions"],
             "hierarchical_meta": getattr(ag, "hierarchical_meta", {}),
+            "cortical_core": getattr(getattr(ag, "cortical_core", None), "last_telemetry", {}),
         },
         "social": {
             "active_speaker": ag.active_speaker,

@@ -1,0 +1,245 @@
+{
+  "protocol": "5-seed paired head-to-head comparison: v21.2 (single-layer) vs v22 (2-layer meta) vs v23 (3-layer cortical slice)",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "axis1_low_battery_28pct_crisis": {
+    "v21_2": {
+      "stay": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "conflict": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "harsh_stay": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "mppi_shift": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "v22": {
+      "stay": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "conflict": {
+        "mean": 36.575,
+        "std": 0.0
+      },
+      "harsh_stay": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "mppi_shift": {
+        "mean": 1.2,
+        "std": 0.022
+      }
+    },
+    "v23": {
+      "stay": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "conflict": {
+        "mean": 38.5,
+        "std": 0.0
+      },
+      "harsh_stay": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "mppi_shift": {
+        "mean": 0.864,
+        "std": 0.017
+      }
+    }
+  },
+  "axis2_200tick_survival_and_smoothness": {
+    "v21_2": {
+      "surv": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "deaths": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "overrides": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "yields": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "charges": {
+        "mean": 59.8,
+        "std": 44.45
+      },
+      "jerk": {
+        "mean": 0.227,
+        "std": 0.011
+      }
+    },
+    "v22": {
+      "surv": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "deaths": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "overrides": {
+        "mean": 9.8,
+        "std": 0.748
+      },
+      "yields": {
+        "mean": 14.4,
+        "std": 1.744
+      },
+      "charges": {
+        "mean": 52.6,
+        "std": 19.085
+      },
+      "jerk": {
+        "mean": 0.338,
+        "std": 0.013
+      }
+    },
+    "v23": {
+      "surv": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "deaths": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "overrides": {
+        "mean": 18.0,
+        "std": 4.05
+      },
+      "yields": {
+        "mean": 8.4,
+        "std": 1.02
+      },
+      "charges": {
+        "mean": 51.0,
+        "std": 22.856
+      },
+      "jerk": {
+        "mean": 0.299,
+        "std": 0.005
+      }
+    }
+  },
+  "axis3_post_shock_reverberation_tail": {
+    "v21_2": {
+      "reverb_ticks": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "post_shock_residual": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "v22": {
+      "reverb_ticks": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "post_shock_residual": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "v23": {
+      "reverb_ticks": {
+        "mean": 10.0,
+        "std": 0.0
+      },
+      "post_shock_residual": {
+        "mean": 0.166,
+        "std": 0.0
+      }
+    }
+  },
+  "axis4_v23_functional_partial_persona_copy_poc": {
+    "persona_A_deliberative": {
+      "target_name": "Persona_A_Deliberative",
+      "target_signature": {
+        "reverberation_halflife": 7.0,
+        "explore_amplitude": 0.22,
+        "bond_amplitude": 0.52
+      },
+      "baseline_signature": {
+        "reverberation_halflife": 9.0,
+        "explore_amplitude": 0.2252,
+        "bond_amplitude": 0.1736
+      },
+      "baseline_mse": 0.36362,
+      "fitted_signature": {
+        "reverberation_halflife": 7.0,
+        "explore_amplitude": 0.2871,
+        "bond_amplitude": 0.45
+      },
+      "fitted_mse": 0.02558,
+      "mse_reduction_pct": 93.0,
+      "fitted_biophysics": {
+        "name": "Persona_A_Deliberative",
+        "tau_e": 2.242505583803613,
+        "tau_mu": 2.4162254234819693,
+        "tau_inh": 4.409174022422299,
+        "ei_ratio": 0.911889566538891,
+        "g_inh": 0.376774071334547,
+        "rec_gain": 0.5001502731553601,
+        "prior_bond_gain": 1.8380985433386134,
+        "prior_explore_gain": 0.8298923806981059
+      }
+    },
+    "persona_B_exploratory": {
+      "target_name": "Persona_B_Exploratory",
+      "target_signature": {
+        "reverberation_halflife": 2.0,
+        "explore_amplitude": 0.68,
+        "bond_amplitude": 0.28
+      },
+      "baseline_signature": {
+        "reverberation_halflife": 9.0,
+        "explore_amplitude": 0.2252,
+        "bond_amplitude": 0.1736
+      },
+      "baseline_mse": 1.04735,
+      "fitted_signature": {
+        "reverberation_halflife": 5.0,
+        "explore_amplitude": 0.5452,
+        "bond_amplitude": 0.2536
+      },
+      "fitted_mse": 0.13467,
+      "mse_reduction_pct": 87.1,
+      "fitted_biophysics": {
+        "name": "Persona_B_Exploratory",
+        "tau_e": 2.2165506884079544,
+        "tau_mu": 1.8552993757909535,
+        "tau_inh": 3.6300248621354063,
+        "ei_ratio": 1.1615195601185055,
+        "g_inh": 0.674207171028884,
+        "rec_gain": 0.488245617815595,
+        "prior_bond_gain": 1.0074610806367903,
+        "prior_explore_gain": 1.8596833923704992
+      }
+    }
+  },
+  "axis5_v23_cortical_cpu_latency_ms_per_step": 0.4
+}

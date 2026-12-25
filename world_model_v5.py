@@ -29,6 +29,7 @@ from hierarchical_meta_v22 import (
     evaluate_hierarchical_meta,
     init_hierarchical_meta_state,
 )
+from cortical_microcircuit_v23 import CanonicalCorticalMicrocircuitV23, CorticalProfileV23
 
 
 SLOT1_MEANINGS = ["now", "past", "if_risk", "together"]
@@ -242,6 +243,7 @@ class FEPAgentCoreV5:
         }
         self.conflict: float = 0.0
         self.hierarchical_meta: Dict[str, Any] = init_hierarchical_meta_state()
+        self.cortical_core = CanonicalCorticalMicrocircuitV23(n_units=24, seed=42)
         self.sleep_count: int = 0
         self.asking_unknown: bool = False
         self.belief_revisions: List[str] = []
@@ -657,9 +659,10 @@ class FEPAgentCoreV5:
             cum_val += pv.squeeze(-1) * disc
             cum_vfe += pf.squeeze(-1) * 50.0 * disc
 
-        # Refresh CB5T + FEP-AI Trait Parameters & Precision Weights (DeYoung 2015 / Safron & DeYoung 2021)
+        # Refresh CB5T + v22 Meta-State, then step v23 Local Cortical Slice Microcircuit Core
         self.cb5t_state = compute_cb5t_state(self)
-        hm = evaluate_hierarchical_meta(self, self.cb5t_state, speaker_id=self.active_speaker, record_event=record_meta)
+        hm = evaluate_hierarchical_meta(self, self.cb5t_state, speaker_id=self.active_speaker, record_event=False)
+        cort = self.cortical_core.step(self, self.cb5t_state, charger_dir=charger_dir, record_meta=record_meta)
         prec = self.cb5t_state["precisions"]
         pi_threat = prec["pi_threat"]
         pi_epi = prec["pi_epistemic"]
@@ -671,14 +674,13 @@ class FEPAgentCoreV5:
         lonely_drive = (self.physiology["loneliness"] / 100.0) * prec["pi_social_align"] * trajs[:, 0, 4] * 0.55
         fear_avoid = -(self.emotions["fear"] / 100.0) * pi_threat * trajs[:, 0, 4] * 0.65
 
-        # v22 Hierarchical Meta-Precision Competition inside continuous 5D MPPI (no hard-coded 38% if-rule!)
+        # v23 Cortical Column Competition inside continuous 5D MPPI
         hier_term = torch.zeros(num_samples, device=self.device)
         if charger_dir is not None:
             cdx, cdy = float(charger_dir[0]), float(charger_dir[1])
             align_charger = trajs[:, 0, 0] * cdx + trajs[:, 0, 1] * cdy
-            f_ch = float(hm["f_charge"])
-            f_st = float(hm["f_stay"])
-            # Lower-layer homeostatic pull toward charger vs Upper-layer bond pull to stay & attend to partner
+            f_ch = float(cort["f_charge_cort"])
+            f_st = float(cort["f_stay_cort"])
             hier_term = (f_ch * 2.2) * align_charger + (f_st * 2.2) * (0.55 * trajs[:, 0, 4] - 0.55 * align_charger)
         # Bias MPPI candidates by multi-step causal graph expected value weighted by Conscientiousness precision (pi_goal)
         ms_vals = self.multistep_plan.get("action_values", {})
@@ -688,11 +690,13 @@ class FEPAgentCoreV5:
                 lbl = self._label_continuous_action(trajs[si, 0].cpu().tolist())
                 if lbl in ms_vals:
                     ms_bonus[si] = float(np.clip(ms_vals[lbl] / 25.0, -0.6, 0.6)) * pi_goal
-        # CB5T + v22 Hierarchical FEP-AI Expected Free Energy objective: -G(tau)
+        # CB5T + v23 Local Cortical Slice FEP-AI Expected Free Energy objective: -G(tau)
         scores = cum_val * pi_rew - (cum_vfe / 100.0) * (0.35 * pi_threat) + epi_action + lonely_drive + fear_avoid + hier_term + ms_bonus
         weights = torch.softmax(scores * 2.5, dim=0)
-        # MPPI weighted continuous action
-        best_a = torch.sum(trajs[:, 0, :] * weights.unsqueeze(-1), dim=0).cpu().tolist()
+        # Blend MPPI weighted action with continuous L5/6 cortical motor momentum readout
+        raw_best_a = torch.sum(trajs[:, 0, :] * weights.unsqueeze(-1), dim=0).cpu().tolist()
+        mb = cort.get("motor_bias_5d", [0.0] * 5)
+        best_a = [float(np.clip(0.75 * raw_best_a[i] + 0.25 * float(mb[i]), -1.0, 1.0)) for i in range(5)]
         best_idx = int(torch.argmax(scores).item())
         self.best_trajectory_3step = [[round(float(v), 3) for v in row] for row in trajs[best_idx].cpu().tolist()]
         best_z = z[best_idx : best_idx + 1]

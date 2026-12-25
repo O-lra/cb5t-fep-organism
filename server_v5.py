@@ -33,10 +33,10 @@ from organism_bridge_v21 import (
 
 
 BASE_DIR = Path(__file__).resolve().parent
-MEM_DIR = BASE_DIR / "memories_v22"
+MEM_DIR = BASE_DIR / "memories_v23"
 MEM_DIR.mkdir(exist_ok=True)
 HOST = "127.0.0.1"
-PORT = 8786
+PORT = 8787
 API_CALL_TIMESTAMPS: list[float] = []
 
 
@@ -390,6 +390,7 @@ class SimStateV5:
             "drive_weights": ag.drive_weights,
             "cb5t": ag.get_cb5t_state(),
             "hierarchical_meta": ag.hierarchical_meta,
+            "cortical_core": ag.cortical_core.last_telemetry,
             "battery": ag.battery,
             "charge_count": ag.charge_count,
             "active_speaker": ag.active_speaker,
@@ -812,7 +813,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"4-Composite v22 Hierarchical CB5T + FEP-AI UI running at http://{HOST}:{PORT}/")
+    print(f"4-Composite v23 Local Cortical Slice FEP Core UI running at http://{HOST}:{PORT}/")
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     srv.daemon_threads = True
     srv.serve_forever()

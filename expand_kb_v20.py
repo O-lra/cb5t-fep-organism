@@ -417,7 +417,7 @@ EXTRA_ADULT_KB: dict[str, str] = {
 
 
 def main():
-    mem_dir = Path(__file__).resolve().parent / "memories_v22"
+    mem_dir = Path(__file__).resolve().parent / "memories_v23"
     rag = DualRAGStoreV14("A", mem_dir)
     before = rag.stats()["semantic_count"]
     added = rag.bulk_import_facts(EXTRA_ADULT_KB)

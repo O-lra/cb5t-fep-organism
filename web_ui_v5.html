@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PyTorch 4複合人工人格 v22（2階層メタ精度調停・ルールと絆の葛藤・CB5T + FEP-AI）</title>
+  <title>PyTorch 4複合人工人格 v23（局所皮質マイクロサーキット FEP コア・3バージョン比較対応）</title>
   <style>
     :root { --bg:#0b101b; --card:#131b2e; --border:#24314d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }
     * { box-sizing: border-box; }
@@ -40,8 +40,8 @@
 <body>
   <header class="topbar">
     <div>
-      <div class="title">4複合人工人格 v22（2階層メタ精度調停：気質/気分分離・ルールと絆の葛藤・CB5T + FEP-AI）</div>
-      <div class="sub">下位ホメオスタシス選好 vs 上位信頼・絆選好の精度重み競合を連続 MPPI へ統合（ポート8786 / <a href="/pet" style="color:#38bdf8;">🐾 ペットUI</a>）</div>
+      <div class="title">4複合人工人格 v23（局所皮質マイクロサーキット FEP コア：L4・L2/3誤差・L5/6残響・E/I 制御）</div>
+      <div class="sub">v21.2 / v22 と同じ外側（2層RAG・ToM・声帯LLM）のまま FEP コアのみを 3層局所皮質モデルへ差し替え（ポート8787 / <a href="/pet" style="color:#38bdf8;">🐾 ペットUI</a>）</div>
     </div>
     <div class="controls">
       <select id="mode-sel">
@@ -148,6 +148,7 @@
           <div style="margin-top:4px;"><strong>CB5T (Big Five &amp; α/β):</strong> <span id="v-cb5t" style="color:#f472b6;">計算中...</span></div>
           <div style="margin-top:4px;"><strong>FEP-AI 精度重み (π):</strong> <span id="v-prec" style="color:#93c5fd;">-</span></div>
           <div style="margin-top:4px;"><strong>v22 階層メタ調停:</strong> <span id="v-hmeta" style="color:#fde047;">-</span></div>
+          <div style="margin-top:4px;"><strong>v23 局所皮質コア:</strong> <span id="v-cort" style="color:#67e8f9;">-</span></div>
         </div>
         <ul class="ep-list" id="rule-list" style="max-height:70px;"></ul>
         <ul class="ep-list" id="ltg-list" style="max-height:75px;"></ul>
@@ -346,6 +347,10 @@
       if (hm.decision !== undefined) {
         const tp = hm.temperament || {};
         document.getElementById('v-hmeta').textContent = `[${hm.decision}] F_charge=${hm.f_charge} vs F_stay=${hm.f_stay} ｜ 階層葛藤=${hm.hier_conflict}% ｜ 遅い気質(献身=${tp.devotion ?? '-'}) ｜ 踏みとどまり=${hm.override_count || 0}回`;
+      }
+      const cc = s.cortical_core || {};
+      if (cc.cortical_fe !== undefined) {
+        document.getElementById('v-cort').textContent = `[${cc.profile}] CortFE=${cc.cortical_fe} ｜ L2/3誤差=${cc.l23_error_norm} ｜ L5/6残響=${cc.l56_reverberation} ｜ E/I=${cc.ei_activity}`;
       }
       document.getElementById('rule-list').innerHTML = (s.causal_rules || []).map(r => `<li>[因果 ${r.confidence}] ${r.rule}</li>`).join('');
       document.getElementById('ltg-list').innerHTML = (s.long_term_goals || []).map(g => `<li>[長期目標 ${Math.round((g.progress||0)*100)}%] ${g.title}</li>`).join('');
