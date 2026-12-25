@@ -24,6 +24,11 @@ from causal_graph_v16 import DynamicCausalGraphV16
 from pretrained_vision_v19 import extract_pretrained_features
 from digital_sandbox_v20 import DigitalActionSandboxV20
 from cb5t_engine_v21 import compute_cb5t_state
+from hierarchical_meta_v22 import (
+    detect_relational_urgency,
+    evaluate_hierarchical_meta,
+    init_hierarchical_meta_state,
+)
 
 
 SLOT1_MEANINGS = ["now", "past", "if_risk", "together"]
@@ -236,6 +241,7 @@ class FEPAgentCoreV5:
             }
         }
         self.conflict: float = 0.0
+        self.hierarchical_meta: Dict[str, Any] = init_hierarchical_meta_state()
         self.sleep_count: int = 0
         self.asking_unknown: bool = False
         self.belief_revisions: List[str] = []
@@ -276,6 +282,31 @@ class FEPAgentCoreV5:
             "summary": "3手先: 周囲の安全を確かめながら探索する情景",
         }
         self.last_future_rgb: Optional[np.ndarray] = None
+
+    def update_hierarchical_urgency(
+        self,
+        message: str,
+        speaker_id: Optional[str] = None,
+        tom: Optional[Dict[str, str]] = None,
+        record_event: bool = False,
+    ) -> Dict[str, Any]:
+        """Update v22 relational crisis urgency & re-evaluate 2-layer meta-precision competition."""
+        sid = speaker_id or self.active_speaker
+        u = detect_relational_urgency(message, tom=tom)
+        if u >= 0.30:
+            self.hierarchical_meta["relational_urgency"] = u
+            self.hierarchical_meta["urgency_speaker"] = sid
+        elif u <= 0.10 and self.hierarchical_meta.get("urgency_speaker") == sid:
+            self.hierarchical_meta["relational_urgency"] = 0.0
+        self.cb5t_state = compute_cb5t_state(self)
+        return evaluate_hierarchical_meta(self, self.cb5t_state, speaker_id=sid, record_event=record_event)
+
+    def decay_hierarchical_urgency(self, rate: float = 0.92) -> None:
+        self.hierarchical_meta["relational_urgency"] = round(
+            float(self.hierarchical_meta.get("relational_urgency", 0.0)) * rate, 4
+        )
+        if self.hierarchical_meta["relational_urgency"] < 0.05:
+            self.hierarchical_meta["relational_urgency"] = 0.0
 
     def add_episode(self, tick: int, kind: str, text: str):
         if self.episodes and self.episodes[0].kind == kind and tick - self.episodes[0].tick < 10:
@@ -595,8 +626,15 @@ class FEPAgentCoreV5:
         self.prev_mu = next_mu
 
     @torch.no_grad()
-    def rollout_future(self, current_mu: List[float], horizon: int = 3, num_samples: int = 16) -> Dict[str, Any]:
-        """Continuous-action MPPI 3-step rollout (replaces fixed 4-choice planning)."""
+    def rollout_future(
+        self,
+        current_mu: List[float],
+        horizon: int = 3,
+        num_samples: int = 16,
+        charger_dir: Optional[Tuple[float, float]] = None,
+        record_meta: bool = False,
+    ) -> Dict[str, Any]:
+        """Continuous-action MPPI 3-step rollout with v22 2-layer hierarchical precision competition."""
         z0 = torch.tensor(current_mu, dtype=torch.float32, device=self.device).unsqueeze(0)
         # Sample 16 continuous 3-step trajectories in [-1, 1]^5
         trajs = torch.empty((num_samples, horizon, 5), device=self.device).uniform_(-1.0, 1.0)
@@ -621,16 +659,27 @@ class FEPAgentCoreV5:
 
         # Refresh CB5T + FEP-AI Trait Parameters & Precision Weights (DeYoung 2015 / Safron & DeYoung 2021)
         self.cb5t_state = compute_cb5t_state(self)
+        hm = evaluate_hierarchical_meta(self, self.cb5t_state, speaker_id=self.active_speaker, record_event=record_meta)
         prec = self.cb5t_state["precisions"]
         pi_threat = prec["pi_threat"]
         pi_epi = prec["pi_epistemic"]
         pi_rew = prec["pi_reward"]
         pi_goal = prec["pi_goal"]
 
-        # Epistemic foraging score (favors active head scanning & exploration under high Openness precision)
+        # Epistemic foraging score (motor-exploration proxy weighted by Openness precision)
         epi_action = (trajs[:, 0, 0].abs() + trajs[:, 0, 1].abs() + 0.6 * trajs[:, 0, 2].abs()) * 0.22 * pi_epi
         lonely_drive = (self.physiology["loneliness"] / 100.0) * prec["pi_social_align"] * trajs[:, 0, 4] * 0.55
         fear_avoid = -(self.emotions["fear"] / 100.0) * pi_threat * trajs[:, 0, 4] * 0.65
+
+        # v22 Hierarchical Meta-Precision Competition inside continuous 5D MPPI (no hard-coded 38% if-rule!)
+        hier_term = torch.zeros(num_samples, device=self.device)
+        if charger_dir is not None:
+            cdx, cdy = float(charger_dir[0]), float(charger_dir[1])
+            align_charger = trajs[:, 0, 0] * cdx + trajs[:, 0, 1] * cdy
+            f_ch = float(hm["f_charge"])
+            f_st = float(hm["f_stay"])
+            # Lower-layer homeostatic pull toward charger vs Upper-layer bond pull to stay & attend to partner
+            hier_term = (f_ch * 2.2) * align_charger + (f_st * 2.2) * (0.55 * trajs[:, 0, 4] - 0.55 * align_charger)
         # Bias MPPI candidates by multi-step causal graph expected value weighted by Conscientiousness precision (pi_goal)
         ms_vals = self.multistep_plan.get("action_values", {})
         ms_bonus = torch.zeros(num_samples, device=self.device)
@@ -639,8 +688,8 @@ class FEPAgentCoreV5:
                 lbl = self._label_continuous_action(trajs[si, 0].cpu().tolist())
                 if lbl in ms_vals:
                     ms_bonus[si] = float(np.clip(ms_vals[lbl] / 25.0, -0.6, 0.6)) * pi_goal
-        # CB5T + FEP-AI Expected Free Energy objective: -G(tau)
-        scores = cum_val * pi_rew - (cum_vfe / 100.0) * (0.35 * pi_threat) + epi_action + lonely_drive + fear_avoid + ms_bonus
+        # CB5T + v22 Hierarchical FEP-AI Expected Free Energy objective: -G(tau)
+        scores = cum_val * pi_rew - (cum_vfe / 100.0) * (0.35 * pi_threat) + epi_action + lonely_drive + fear_avoid + hier_term + ms_bonus
         weights = torch.softmax(scores * 2.5, dim=0)
         # MPPI weighted continuous action
         best_a = torch.sum(trajs[:, 0, :] * weights.unsqueeze(-1), dim=0).cpu().tolist()

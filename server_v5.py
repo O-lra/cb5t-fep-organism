@@ -33,10 +33,10 @@ from organism_bridge_v21 import (
 
 
 BASE_DIR = Path(__file__).resolve().parent
-MEM_DIR = BASE_DIR / "memories_v21"
+MEM_DIR = BASE_DIR / "memories_v22"
 MEM_DIR.mkdir(exist_ok=True)
 HOST = "127.0.0.1"
-PORT = 8785
+PORT = 8786
 API_CALL_TIMESTAMPS: list[float] = []
 
 
@@ -133,19 +133,19 @@ class WorldV5:
             # Reward accurate lexical naming of current state (positive reinforcement for truthful symbol grounding)
             ag.lex2.reinforce(s2, ag.last_utterance[1], 0.5)
             ag.train_visual_step(self.sense_egocentric(ag), s2)
-            # Continuous MPPI + Embodied Homeostasis (charging dock + obstacle avoidance, Step 6)
-            vx, vy = ag.continuous_action[0], ag.continuous_action[1]
+            # v22 2-Layer Hierarchical MPPI (NO hard-coded 38% if-rule! Charger pull vs Bond pull compete inside MPPI)
             d_charge = math.hypot(self.charge_zone[0] - ag.x, self.charge_zone[1] - ag.y)
             at_charger = d_charge < 3.2
-            if ag.battery < 38.0 and not at_charger:
-                # Homeostatic drive toward charging dock while routing around wall obstacle
-                tx, ty = self.charge_zone
-                if (ag.x > self.wall[0] + 0.5) and (self.wall[1] - 1.0 <= ag.y <= self.wall[2] + 1.0):
-                    tx, ty = self.wall[0], self.wall[2] + 3.0
-                ang = math.atan2(ty - ag.y, tx - ag.x)
-                vx = 0.78 * math.cos(ang) + 0.22 * vx
-                vy = 0.78 * math.sin(ang) + 0.22 * vy
-            elif sees_danger or remembers_danger_behind_wall:
+            tx, ty = self.charge_zone
+            if (ag.x > self.wall[0] + 0.5) and (self.wall[1] - 1.0 <= ag.y <= self.wall[2] + 1.0):
+                tx, ty = self.wall[0], self.wall[2] + 3.0
+            c_norm = math.hypot(tx - ag.x, ty - ag.y) + 1e-6
+            charger_dir = ((tx - ag.x) / c_norm, (ty - ag.y) / c_norm) if not at_charger else (0.0, 0.0)
+            if ag.prev_mu is not None:
+                ag.rollout_future(ag.prev_mu, horizon=3, num_samples=20, charger_dir=charger_dir, record_meta=True)
+            ag.decay_hierarchical_urgency(rate=0.96)
+            vx, vy = ag.continuous_action[0], ag.continuous_action[1]
+            if sees_danger or remembers_danger_behind_wall:
                 ang = math.atan2(self.safe_zone[1] - ag.y, self.safe_zone[0] - ag.x)
                 vx = 0.55 * math.cos(ang) + 0.45 * vx
                 vy = 0.55 * math.sin(ang) + 0.45 * vy
@@ -389,6 +389,7 @@ class SimStateV5:
             "multistep_plan": ag.multistep_plan,
             "drive_weights": ag.drive_weights,
             "cb5t": ag.get_cb5t_state(),
+            "hierarchical_meta": ag.hierarchical_meta,
             "battery": ag.battery,
             "charge_count": ag.charge_count,
             "active_speaker": ag.active_speaker,
@@ -692,6 +693,7 @@ class Handler(BaseHTTPRequestHandler):
                 ag.step_physiology(SIM.world.tick, has_chat=True)
                 ag.step_higher_drives(SIM.world.tick, has_chat=True, user_msg=msg)
                 ag.evolve_ethics_principles()
+                ag.update_hierarchical_urgency(msg, speaker_id=speaker_id, tom=tom, record_event=True)
                 # Release lock while generating LLM reply (record user episode AFTER reply so current question doesn't self-hit episodic RAG!)
                 SIM._chat_in_flight = True
                 SIM._last_chat_ts = time.time()
@@ -810,7 +812,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"4-Composite v21 Cognitive Organism UI running at http://{HOST}:{PORT}/")
+    print(f"4-Composite v22 Hierarchical CB5T + FEP-AI UI running at http://{HOST}:{PORT}/")
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     srv.daemon_threads = True
     srv.serve_forever()

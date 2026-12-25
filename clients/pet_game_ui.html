@@ -135,8 +135,9 @@
       else mouth.setAttribute('d', 'M 118 119 Q 130 126 142 119');
 
       // Status icon (thinking / sleepy / curious)
+      const hm = p.hierarchical_meta || {};
       const icon = document.getElementById('status-icon');
-      icon.textContent = (chatBusy || sp.chat_in_flight) ? '💭' : (e.mood_label === 'sleepy' ? '💤' : (e.mood_label === 'happy' ? '✨' : ''));
+      icon.textContent = (chatBusy || sp.chat_in_flight) ? '💭' : (hm.decision === 'override_stay_for_bond' ? '💞' : (e.mood_label === 'sleepy' ? '💤' : (e.mood_label === 'happy' ? '✨' : '')));
 
       // Tail wag animation amplitude
       tailPhase += 0.35 + (e.tail_wag || 0.2) * 1.1;
@@ -148,7 +149,7 @@
       document.getElementById('v-rel').textContent = `${s.active_speaker}: 信頼${Math.round(s.trust*100)}% / 警戒${Math.round(s.caution*100)}%`;
       document.getElementById('v-cb5t').textContent = `α=${p.meta_traits.Stability} / β=${p.meta_traits.Plasticity}`;
       document.getElementById('v-motor').textContent = `${m.head_yaw_deg}° / ${m.head_pitch_deg}°`;
-      document.getElementById('v-meta').textContent = `API v1 | Gate: ${sp.neural_gate?.route || 'idle'} | KB: ${sp.kb_size}語 | Stage: ${p.life_stage}`;
+      document.getElementById('v-meta').textContent = `v22 API v1 | Meta: ${hm.decision || 'stay_normal'} (葛藤${Math.round(hm.hier_conflict || 0)}%) | Gate: ${sp.neural_gate?.route || 'idle'} | KB: ${sp.kb_size}語`;
     }
 
     async function api(path, body = null) {

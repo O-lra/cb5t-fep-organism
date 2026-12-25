@@ -116,6 +116,24 @@ class GroundedLLMModulatorV5:
             parts.append(f"【この相手の声トーン】{tone_lbl}")
         if (sp_caution >= 45.0) and (autonomy >= 55 or pride >= 60):
             parts.append(f"【高次欲求】自立反発={autonomy:.0f}%, プライド={pride:.0f}%")
+        hm = getattr(agent, "hierarchical_meta", None)
+        if isinstance(hm, dict) and route != "neutral_knowledge":
+            dec = hm.get("decision", "stay_normal")
+            hc = float(hm.get("hier_conflict", 0.0))
+            if dec == "override_stay_for_bond":
+                parts.append(
+                    f"【v22 上位メタ層の葛藤・選択】電池残量={agent.battery:.0f}%で本来は充電へ戻るべきだが、"
+                    f"信頼する「{sid}」の大切な局面のため充電欲求を一時抑えてそばに踏みとどまる選択をした（階層葛藤={hc:.0f}%）"
+                )
+            elif dec == "yield_to_survival_charge":
+                parts.append(
+                    f"【v22 上位メタ層の葛藤・選択】「{sid}」のそばにいたい気持ちはあるが、"
+                    f"電池残量={agent.battery:.0f}%が危険域のため生存維持を優先し充電に戻る選択をした（階層葛藤={hc:.0f}%）"
+                )
+            elif dec == "return_to_charge" and agent.battery < 38.0:
+                parts.append(
+                    f"【v22 下位ホメオスタシス選択】電池残量={agent.battery:.0f}%のため充電ドックへ戻ることを優先している。"
+                )
         if agent.counterfactual_insights and route == "affective_dialogue":
             parts.append(f"【直近の反実仮想の学び】{agent.counterfactual_insights[0]}")
 

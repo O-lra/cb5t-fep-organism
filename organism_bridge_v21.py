@@ -97,6 +97,7 @@ def build_embodiment_state(sim: Any, agent_name: Optional[str] = None) -> Dict[s
             "cb5t_traits": tr,
             "meta_traits": mt,
             "precisions": cb["precisions"],
+            "hierarchical_meta": getattr(ag, "hierarchical_meta", {}),
         },
         "social": {
             "active_speaker": ag.active_speaker,
@@ -226,6 +227,7 @@ def handle_chat_locked(sim: Any, message: str, speaker_id: Optional[str] = None)
     ag.step_physiology(sim.world.tick, has_chat=True)
     ag.step_higher_drives(sim.world.tick, has_chat=True, user_msg=msg)
     ag.evolve_ethics_principles()
+    ag.update_hierarchical_urgency(msg, speaker_id=sid, tom=tom, record_event=True)
 
     sim._chat_in_flight = True
     sim._last_chat_ts = time.time()
