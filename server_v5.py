@@ -30,13 +30,14 @@ from organism_bridge_v21 import (
     handle_sleep,
     handle_touch,
 )
+from spot_quadruped_sim_v24 import SpotQuadrupedPeripheralV24
 
 
 BASE_DIR = Path(__file__).resolve().parent
-MEM_DIR = BASE_DIR / "memories_v23"
+MEM_DIR = BASE_DIR / "memories_v24"
 MEM_DIR.mkdir(exist_ok=True)
 HOST = "127.0.0.1"
-PORT = 8787
+PORT = 8788
 API_CALL_TIMESTAMPS: list[float] = []
 
 
@@ -163,6 +164,9 @@ class SimStateV5:
     def __init__(self):
         self.lock = threading.Lock()
         self.world = WorldV5()
+        self.spot = SpotQuadrupedPeripheralV24()
+        self.last_spot_phys: Dict[str, Any] = self.spot.step_physics(0.0, 0.0, 0.0)
+        self.last_spot_fb: Dict[str, Any] = {"spatial_vfe": 0.0, "error_vec": [0.0, 0.0, 0.0], "contact": False, "discovered_obstacle_cells": 0, "total_collisions": 0}
         self.vlm = VLMPerceptorV5()
         self.tom = SocialToMEngineV5()
         self.modulator = GroundedLLMModulatorV5()
@@ -325,6 +329,55 @@ class SimStateV5:
     def save_all(self):
         for ag in self.world.agents:
             ag.save_memory(MEM_DIR / f"memory_{ag.name}.json")
+
+    def step_spot(self, steps: int = 1) -> Dict[str, Any]:
+        """Step Spot quadruped peripheral sim driven ONLY by Meu's motor-agnostic spatial intent."""
+        ag = self._get_agent()
+        mu0 = ag.prev_mu if ag.prev_mu is not None else [0.05] * 32
+        for _ in range(max(1, min(10, int(steps)))):
+            self.world.tick += 1
+            cdir = self.spot.charger_direction() if not self.last_spot_phys.get("at_charger", False) else (0.0, 0.0)
+            ag.rollout_future(mu0, horizon=3, num_samples=20, charger_dir=cdir, record_meta=True)
+            ag.decay_hierarchical_urgency(rate=0.96)
+
+            # Motor-agnostic spatial velocity intent + learned Spatial-VFE tangent obstacle avoidance (ZERO wall cheat!)
+            vx, vy = float(ag.continuous_action[0]), float(ag.continuous_action[1])
+            hm_dec = ag.hierarchical_meta.get("decision", "stay_normal")
+            if hm_dec == "override_stay_for_bond":
+                pdx, pdy = self.spot.partner_direction()
+                vx, vy = 0.25 * pdx, 0.25 * pdy
+            ax, ay = ag.spatial_grounding.avoidance_vector(self.spot.x, self.spot.y, intent_xy=(vx, vy))
+            vx = float(np.clip(vx + 0.95 * ax, -1.0, 1.0))
+            vy = float(np.clip(vy + 0.95 * ay, -1.0, 1.0))
+
+            reverb = float(ag.cortical_core.last_telemetry.get("threat_reverberation", 0.0))
+            crouch = min(1.0, ag.emotions["fear"] / 85.0 + reverb * 0.75 + (0.35 if hm_dec == "override_stay_for_bond" else 0.0))
+            phys = self.spot.step_physics(vx, vy, crouch_01=crouch)
+            fb = ag.step_spatial_feedback(
+                tuple(phys["predicted_pos_3d"]),
+                tuple(phys["actual_pos_3d"]),
+                bool(phys["contact"]),
+                had_external_push=bool(phys["had_external_push"]),
+                prev_pos=tuple(phys["prev_pos_3d"]),
+            )
+            ag.step_embodied_battery(float(phys["speed_mps"]) * 0.32, at_charger=bool(phys["at_charger"]))
+            self.last_spot_phys = phys
+            self.last_spot_fb = fb
+        return self.spot_snapshot()
+
+    def spot_snapshot(self) -> Dict[str, Any]:
+        ag = self._get_agent()
+        emb = build_embodiment_state(self)
+        return {
+            "api_version": "v1-spot",
+            "tick": int(self.world.tick),
+            "dark_mode": bool(self.spot.dark_mode),
+            "world_layout": self.spot.world_layout(),
+            "spot_physics": self.last_spot_phys,
+            "spatial_feedback": self.last_spot_fb,
+            "obstacle_belief_grid": np.round(ag.spatial_grounding.obstacle_belief, 2).tolist(),
+            "embodiment": emb,
+        }
 
     def snapshot(self) -> Dict[str, Any]:
         ag = self._get_agent()
@@ -490,6 +543,26 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(html)))
             self.end_headers()
             self.wfile.write(html)
+        elif self.path == "/spot" or self.path.startswith("/spot/"):
+            spot_file = BASE_DIR / "clients" / "spot_quadruped_ui.html"
+            if spot_file.exists():
+                html = spot_file.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html)))
+                self.end_headers()
+                self.wfile.write(html)
+            else:
+                self.send_error(404)
+        elif self.path == "/api/v1/spot_state":
+            if SIM.lock.acquire(blocking=False):
+                try:
+                    st = SIM.spot_snapshot()
+                finally:
+                    SIM.lock.release()
+                self._send_json(st)
+            else:
+                self._send_json(SIM.spot_snapshot())
         elif self.path == "/pet" or self.path.startswith("/pet/"):
             pet_file = BASE_DIR / "clients" / "pet_game_ui.html"
             if pet_file.exists():
@@ -773,6 +846,44 @@ class Handler(BaseHTTPRequestHandler):
                     threading.Thread(target=SIM._bg_generate_speech, daemon=True).start()
                 self._send_json(SIM.snapshot())
 
+            elif self.path == "/api/v1/spot_step":
+                res = SIM.step_spot(steps=int(data.get("steps", 1)))
+                self._send_json(res)
+
+            elif self.path == "/api/v1/spot_push":
+                SIM.spot.inject_external_push(float(data.get("px", -0.45)), float(data.get("py", 0.30)))
+                res = SIM.step_spot(steps=1)
+                SIM.last_speech = "びくっ…！急に外から押されて空間の予測が大きくズレたよ。少し警戒して体勢を低くしているよ。"
+                self._send_json(res)
+
+            elif self.path == "/api/v1/spot_mode":
+                act = str(data.get("action", "")).strip()
+                ag = SIM._get_agent()
+                if act == "toggle_dark":
+                    SIM.spot.dark_mode = not SIM.spot.dark_mode
+                elif act == "crisis_28":
+                    for t in range(1, 5):
+                        ag.update_speaker_tom(SIM.world.tick + t, "優しい人", "ありがとう、安心するよ", {"user_emotion": "喜び", "user_intent": "説明"})
+                    ag.active_speaker = "優しい人"
+                    ag.battery = 28.0
+                    ag.update_hierarchical_urgency("今すごく辛いんだ、お願いだからそばにいて", speaker_id="優しい人", tom={"user_emotion": "不安", "user_intent": "雑談"}, record_event=True)
+                    SIM.last_speech = "電池は28%まで減っているけれど、今すごく辛いんだよね…充電を少し我慢して、そばに踏みとどまるよ。"
+                elif act == "reset":
+                    SIM.spot.reset()
+                    ag.spatial_grounding.reset()
+                    ag.battery = 88.0
+                    ag.emotions["fear"] = 8.0
+                    SIM.last_speech = "4足ボディの空間地図と姿勢を初期化して、周囲の探索を始めたよ。"
+                self._send_json(SIM.step_spot(steps=1))
+
+            elif self.path == "/api/v1/spatial_error":
+                # External physical robot endpoint: push ONLY predicted vs actual 3D spatial position (zero servo RPMs!)
+                ag = SIM._get_agent()
+                pred = tuple(float(v) for v in data.get("predicted_pos_3d", [0.0, 0.0, 0.0])[:3])
+                actp = tuple(float(v) for v in data.get("actual_pos_3d", [0.0, 0.0, 0.0])[:3])
+                fb = ag.step_spatial_feedback(pred, actp, bool(data.get("contact", False)), bool(data.get("had_external_push", False)))
+                self._send_json({"ok": True, "spatial_feedback": fb, "state": build_embodiment_state(SIM)})
+
             elif self.path == "/api/v1/touch":
                 res = handle_touch(
                     SIM,
@@ -813,7 +924,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"4-Composite v23 Local Cortical Slice FEP Core UI running at http://{HOST}:{PORT}/")
+    print(f"Meu v24 Spot Quadruped + Cortical FEP Core UI running at http://{HOST}:{PORT}/ (Spot 3D: http://{HOST}:{PORT}/spot)")
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     srv.daemon_threads = True
     srv.serve_forever()

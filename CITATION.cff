@@ -1,25 +1,28 @@
 cff-version: 1.2.0
-title: "Meu: Local CB5T + FEP-AI Cognitive Organism (v21.2 -> v22.0 -> v23.0)"
-message: "If you use this software or its 3-version comparison benchmarks, please cite it as below."
+title: "Meu v24.1: Local CB5T + FEP-AI Cognitive Organism with Spot Quadruped Spatial-VFE Grounding"
+message: "If you use Meu v24.1 or its benchmarks, please cite it as below."
 type: software
-version: "23.0.0"
-date-released: "2026-12-25"
+version: "24.1.0"
+date-released: "2026-12-26"
 license: MIT
 repository-code: "https://github.com/O-lra/cb5t-fep-organism"
 authors:
-  - name: "O-l"
+  - name: "O-lra"
 keywords:
   - active-inference
   - free-energy-principle
   - cybernetic-big-five-theory
   - cortical-microcircuit
-  - cognitive-architecture
+  - quadruped-robotics
+  - spatial-prediction-error
   - local-llm
   - artificial-life
-  - theory-of-mind
 abstract: >-
-  An end-to-end local cognitive organism reference implementing Cybernetic Big Five Theory
-  and the Free Energy Principle / Active Inference (CB5T + FEP-AI) across three comparable
-  cores (v21.2 single-layer, v22.0 two-layer hierarchical meta-precision, v23.0 96-variable
-  three-layer canonical cortical microcircuit) sharing an identical outer shell (768d dual-layer
-  SQLite RAG, multi-speaker ToM, grounded 4B vocal-tract LLM, and /api/v1/* Game/Robot interface).
+  Meu v24.1 extends the local CB5T + FEP-AI Cognitive Organism (v21.2 -> v22.0 -> v23.0)
+  with a motor-agnostic Spot-style quadruped peripheral simulator and spatial prediction-error
+  grounding core (spatial_vfe = ||p_actual - p_pred||). Without exposing servo RPMs or 12-DOF
+  kinematics to the cognitive core, Meu v24.1 learns 3D obstacle boundaries in pitch darkness
+  (99.1% map precision, 73.1% blind collision reduction), adapts stride gain online on slippery
+  terrain (97.7% VFE reduction, 0 phantom walls), couples external push shocks to v23 L5/6
+  cortical reverberation and protective crouch, and achieves 100% 200-tick survival with zero
+  wall-peeking cheats.

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meu v24.1 — Spot型 4足ロボット 空間予測誤差シミュレータ (by O-lra)</title>
+  <style>
+    :root { --bg:#090f1d; --card:#131d33; --border:#253558; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --spot:#facc15; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Segoe UI","Meiryo",sans-serif; background:var(--bg); color:var(--text); font-size:13px; }
+    .top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 18px; background:#0e1629; border-bottom:1px solid var(--border); }
+    .top h1 { margin:0; font-size:16px; }
+    .top a { color:var(--accent); font-size:12px; text-decoration:none; margin-left:10px; }
+    .main { max-width:1220px; margin:0 auto; padding:14px; display:grid; grid-template-columns:1.35fr 0.65fr; gap:14px; }
+    @media(max-width:960px){ .main{ grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
+    canvas { width:100%; height:auto; display:block; border-radius:10px; background:#070c18; border:1px solid #1e293b; }
+    .row { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:10px; }
+    button, select, input { background:#1e293b; color:var(--text); border:1px solid #334155; border-radius:8px; padding:7px 11px; font-size:12px; }
+    button { cursor:pointer; }
+    button.primary { background:#0284c7; border-color:#38bdf8; font-weight:600; }
+    button.warn { background:#7c2d12; border-color:#fb923c; }
+    button.bond { background:#701a75; border-color:#e879f9; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+    .stat { background:#0a1122; border:1px solid #1e293b; border-radius:8px; padding:8px; font-family:monospace; }
+    .stat small { display:block; color:var(--muted); font-size:10px; margin-bottom:2px; }
+    .bubble { background:#0a1122; border:1px solid #334155; border-radius:10px; padding:10px 12px; min-height:54px; line-height:1.5; margin-top:8px; }
+    .legend { font-size:11px; color:var(--muted); margin-top:8px; line-height:1.5; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>🐕 Meu v24.1 — Spot型 4足ロボット 空間予測誤差シミュレータ（by O-lra）</h1>
+      <div style="font-size:11px;color:#94a3b8;">コアはサーボ回転数を一切知らず、空間予測位置 p̂ と実測位置 p のズレ（空間 VFE）のみで 3D 障害物と自己境界を学習</div>
+    </div>
+    <div>
+      <a href="/pet">🐾 ペット UI</a>
+      <a href="/">🔬 研究モニター UI</a>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="card">
+      <canvas id="cv" width="760" height="500"></canvas>
+      <div class="row">
+        <button id="btn-run" class="primary">⏸ 歩行一時停止</button>
+        <button id="btn-dark">🌙 暗闇モード: OFF</button>
+        <button id="btn-push" class="warn">💥 外乱プッシュ（空間ズレ）</button>
+        <button id="btn-crisis" class="bond">⚡ 28% 絆葛藤テスト</button>
+        <button id="btn-pet">🤚 頭をなでる</button>
+        <button id="btn-reset">🔄 リセット</button>
+      </div>
+      <div class="legend">
+        黄ボディ: Spot型 4足ロボット（末梢12自由度トロット歩行） ｜ 緑エリア: 充電パッド ｜ 水色丸: 信頼相手 ｜
+        赤ヒートセル: <strong>コアが空間予測誤差（VFE）のみで発見した壁・障害物地図</strong> ｜ 水色→赤矢印: 予測位置 p̂ vs 実測位置 p のズレ
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="grid2">
+        <div class="stat"><small>空間予測誤差 (Spatial VFE)</small><strong id="v-svfe" style="color:#fb7185;">0.000 m</strong></div>
+        <div class="stat"><small>空間誤差で発見した障害物</small><strong id="v-disc" style="color:#fde047;">0 セル</strong></div>
+        <div class="stat"><small>バッテリー / 決定</small><strong id="v-bat" style="color:#34d399;">88% / stay</strong></div>
+        <div class="stat"><small>v23 L5/6 皮質残響 / 恐怖</small><strong id="v-rev" style="color:#38bdf8;">0.00 / 0</strong></div>
+        <div class="stat"><small>ボディ姿勢 (z / pitch / crouch)</small><strong id="v-pose">0.48m / 0°</strong></div>
+        <div class="stat"><small>衝突回数 / 階層葛藤</small><strong id="v-col">0回 / 0%</strong></div>
+      </div>
+
+      <div class="bubble" id="v-speech">Spot型4足ボディを初期化しました。暗闇モードにすると視覚OFFでも空間ズレだけで壁を覚えます。</div>
+
+      <div class="row">
+        <select id="spk-sel">
+          <option value="優しい人" selected>😊 優しい人</option>
+          <option value="厳しい人">😠 厳しい人</option>
+          <option value="ユーザーA">👤 ユーザーA</option>
+        </select>
+        <input id="chat-in" type="text" placeholder="Spot型 Meu へ話しかける..." style="flex:1;" />
+        <button id="btn-send" class="primary">送信</button>
+      </div>
+      <div id="v-meta" style="font-size:11px;color:#94a3b8;font-family:monospace;">API: GET /api/v1/spot_state | POST /api/v1/spatial_error</div>
+    </div>
+  </div>
+
+  <script>
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    let running = true, busy = false, lastState = null;
+
+    // 3D isometric projection: world meters [-4..4, -4..4, 0..1.5] -> Canvas 760x500
+    function proj(x, y, z = 0) {
+      const sx = 380 + (x - y) * 56;
+      const sy = 275 + (x + y) * 28 - z * 78;
+      return [sx, sy];
+    }
+
+    function drawBox3D(x1, x2, y1, y2, h, topCol, sideCol1, sideCol2, alpha = 1.0) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const b0 = proj(x1, y1, 0), b1 = proj(x2, y1, 0), b2 = proj(x2, y2, 0), b3 = proj(x1, y2, 0);
+      const t0 = proj(x1, y1, h), t1 = proj(x2, y1, h), t2 = proj(x2, y2, h), t3 = proj(x1, y2, h);
+      // Side 1 (x2 face)
+      ctx.fillStyle = sideCol1;
+      ctx.beginPath(); ctx.moveTo(...b1); ctx.lineTo(...b2); ctx.lineTo(...t2); ctx.lineTo(...t1); ctx.closePath(); ctx.fill();
+      // Side 2 (y2 face)
+      ctx.fillStyle = sideCol2;
+      ctx.beginPath(); ctx.moveTo(...b3); ctx.lineTo(...b2); ctx.lineTo(...t2); ctx.lineTo(...t3); ctx.closePath(); ctx.fill();
+      // Top face
+      ctx.fillStyle = topCol;
+      ctx.beginPath(); ctx.moveTo(...t0); ctx.lineTo(...t1); ctx.lineTo(...t2); ctx.lineTo(...t3); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawScene(st) {
+      if (!st) return;
+      const dark = !!st.dark_mode;
+      ctx.fillStyle = dark ? '#02040a' : '#070c18';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+
+      const wh = st.world_layout?.world_half || 4.0;
+      // Arena floor grid
+      ctx.strokeStyle = dark ? 'rgba(56,189,248,0.08)' : 'rgba(56,189,248,0.18)';
+      ctx.lineWidth = 1;
+      for (let g = -wh; g <= wh; g += 1.0) {
+        ctx.beginPath(); ctx.moveTo(...proj(g, -wh, 0)); ctx.lineTo(...proj(g, wh, 0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(...proj(-wh, g, 0)); ctx.lineTo(...proj(wh, g, 0)); ctx.stroke();
+      }
+
+      // Learned Spatial-VFE Obstacle Heatmap (16x16 grid discovered purely by spatial prediction error!)
+      const grid = st.obstacle_belief_grid || [];
+      const N = grid.length || 16;
+      const step = (2 * wh) / N;
+      for (let iy = 0; iy < N; iy++) {
+        for (let ix = 0; ix < N; ix++) {
+          const v = grid[iy]?.[ix] || 0;
+          if (v >= 0.20) {
+            const x1 = -wh + ix * step, y1 = -wh + iy * step;
+            const c0 = proj(x1, y1, 0.02), c1 = proj(x1 + step, y1, 0.02), c2 = proj(x1 + step, y1 + step, 0.02), c3 = proj(x1, y1 + step, 0.02);
+            ctx.fillStyle = `rgba(251, 113, 133, ${Math.min(0.85, v * 0.85)})`;
+            ctx.beginPath(); ctx.moveTo(...c0); ctx.lineTo(...c1); ctx.lineTo(...c2); ctx.lineTo(...c3); ctx.closePath(); ctx.fill();
+          }
+        }
+      }
+
+      // Charging pad (green) & Partner marker (cyan)
+      const cp = st.world_layout?.charge_pad || [-2.85, 2.55, 0];
+      drawBox3D(cp[0] - 0.55, cp[0] + 0.55, cp[1] - 0.55, cp[1] + 0.55, 0.05, '#22c55e', '#15803d', '#166534', 0.85);
+      const [cpx, cpy] = proj(cp[0], cp[1], 0.25);
+      ctx.fillStyle = '#86efac'; ctx.font = '11px sans-serif'; ctx.fillText('⚡ 充電パッド', cpx - 32, cpy);
+
+      const pp = st.world_layout?.partner_pos || [2.65, -1.85, 0];
+      const [ppx, ppy] = proj(pp[0], pp[1], 0.05);
+      ctx.fillStyle = 'rgba(56,189,248,0.35)'; ctx.beginPath(); ctx.arc(ppx, ppy, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7dd3fc'; ctx.fillText('👤 相手', ppx - 20, ppy - 22);
+
+      // Draw climbable low ramps first (on floor), then Z-sort tall solid obstacles & Spot by isometric depth (x + y)!
+      const ph = st.spot_physics || {};
+      const bp = ph.body_pose || { x: 0, y: 0, z: 0.48, yaw_deg: 0, crouch_01: 0 };
+      const feet = ph.feet_3d || {};
+      const yaw = (bp.yaw_deg || 0) * Math.PI / 180;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+
+      function drawSpotRobot() {
+        const hipDefs = { FL: [0.30, 0.17], FR: [0.30, -0.17], RL: [-0.30, 0.17], RR: [-0.30, -0.17] };
+        ctx.lineWidth = 4; ctx.lineCap = 'round';
+        Object.entries(hipDefs).forEach(([k, [hx, hy]]) => {
+          const wx = bp.x + hx * cy - hy * sy;
+          const wy = bp.y + hx * sy + hy * cy;
+          const f = feet[k] || [wx, wy, 0];
+          const kx = (wx + f[0]) * 0.5 - 0.08 * cy;
+          const ky = (wy + f[1]) * 0.5 - 0.08 * sy;
+          const kz = (bp.z + f[2]) * 0.52;
+          ctx.strokeStyle = '#94a3b8';
+          ctx.beginPath(); ctx.moveTo(...proj(wx, wy, bp.z)); ctx.lineTo(...proj(kx, ky, kz)); ctx.lineTo(...proj(f[0], f[1], f[2])); ctx.stroke();
+          ctx.fillStyle = '#e2e8f0';
+          const [fx, fy] = proj(f[0], f[1], f[2]);
+          ctx.beginPath(); ctx.arc(fx, fy, 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+        const corners = [[0.38, 0.19], [0.38, -0.19], [-0.38, -0.19], [-0.38, 0.19]].map(([lx, ly]) =>
+          proj(bp.x + lx * cy - ly * sy, bp.y + lx * sy + ly * cy, bp.z)
+        );
+        const hmDec = st.embodiment?.personality?.hierarchical_meta?.decision || 'stay_normal';
+        ctx.fillStyle = hmDec === 'override_stay_for_bond' ? '#f472b6' : (st.spatial_feedback?.contact ? '#fb7185' : '#facc15');
+        ctx.beginPath();
+        corners.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+        const [hx, hy] = proj(bp.x + 0.44 * cy, bp.y + 0.44 * sy, bp.z + 0.05);
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(hx, hy, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const drawables = [];
+      (st.world_layout?.obstacles || []).forEach(o => {
+        if (o.climbable) {
+          drawBox3D(o.x_min, o.x_max, o.y_min, o.y_max, o.height, '#334155', '#1e293b', '#0f172a', dark ? 0.22 : 0.85);
+        } else {
+          const depth = (o.x_min + o.x_max) * 0.5 + (o.y_min + o.y_max) * 0.5;
+          drawables.push({ depth, fn: () => drawBox3D(o.x_min, o.x_max, o.y_min, o.y_max, o.height, '#475569', '#334155', '#1e293b', dark ? 0.14 : 0.88) });
+        }
+      });
+      drawables.push({ depth: bp.x + bp.y, fn: drawSpotRobot });
+      drawables.sort((a, b) => a.depth - b.depth).forEach(item => item.fn());
+
+      // Predicted position vs Actual position Error Arrow (Spatial Prediction Error!)
+      const pred = ph.predicted_pos_3d || [bp.x, bp.y, bp.z];
+      const act = ph.actual_pos_3d || [bp.x, bp.y, bp.z];
+      const [px0, py0] = proj(act[0], act[1], act[2] + 0.18);
+      const [px1, py1] = proj(pred[0], pred[1], pred[2] + 0.18);
+      if (Math.hypot(px1 - px0, py1 - py0) > 2) {
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px1, py1); ctx.stroke();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(px1, py1, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      if (dark) {
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 13px sans-serif';
+        ctx.fillText('🌙 暗闇モード（カメラOFF）：赤いセル＝空間ズレ予測誤差のみで発見した壁', 16, 26);
+      }
+    }
+
+    function apply(st) {
+      lastState = st;
+      drawScene(st);
+      const fb = st.spatial_feedback || {};
+      const emb = st.embodiment || {};
+      const hm = emb.personality?.hierarchical_meta || {};
+      const cc = emb.personality?.cortical_core || {};
+      const bp = st.spot_physics?.body_pose || {};
+
+      document.getElementById('v-svfe').textContent = `${(fb.spatial_vfe || 0).toFixed(3)} m`;
+      document.getElementById('v-disc').textContent = `${fb.discovered_obstacle_cells || 0} セル`;
+      document.getElementById('v-bat').textContent = `${Math.round(emb.expression?.battery ?? 88)}% / ${hm.decision || 'stay'}`;
+      document.getElementById('v-rev').textContent = `${(cc.threat_reverberation || 0).toFixed(2)} / ${Math.round(emb.expression?.fear || 0)}`;
+      document.getElementById('v-pose').textContent = `${(bp.z || 0.48).toFixed(2)}m / c=${bp.crouch_01 || 0} / gain=${(fb.stride_gain_est ?? 1.0).toFixed(2)}`;
+      document.getElementById('v-col').textContent = `${fb.total_collisions || 0}回 / ${Math.round(hm.hier_conflict || 0)}%`;
+      document.getElementById('btn-dark').textContent = st.dark_mode ? '🌙 暗闇モード: ON' : '🌙 暗闇モード: OFF';
+      if (emb.speech?.text) document.getElementById('v-speech').textContent = emb.speech.text;
+    }
+
+    async function post(path, body = {}) {
+      const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      return await r.json();
+    }
+
+    document.getElementById('btn-run').onclick = (e) => { running = !running; e.target.textContent = running ? '⏸ 歩行一時停止' : '▶ 自動歩行再開'; };
+    document.getElementById('btn-dark').onclick = async () => apply(await post('/api/v1/spot_mode', { action: 'toggle_dark' }));
+    document.getElementById('btn-push').onclick = async () => apply(await post('/api/v1/spot_push', { px: -0.45, py: 0.30 }));
+    document.getElementById('btn-crisis').onclick = async () => apply(await post('/api/v1/spot_mode', { action: 'crisis_28' }));
+    document.getElementById('btn-reset').onclick = async () => apply(await post('/api/v1/spot_mode', { action: 'reset' }));
+    document.getElementById('btn-pet').onclick = async () => {
+      await post('/api/v1/touch', { zone: 'head', intensity: 0.9, speaker_id: document.getElementById('spk-sel').value });
+      apply(await (await fetch('/api/v1/spot_state')).json());
+    };
+    document.getElementById('spk-sel').onchange = async (e) => {
+      await post('/api/v1/speaker', { speaker_id: e.target.value });
+      apply(await (await fetch('/api/v1/spot_state')).json());
+    };
+    let chatBusy = false;
+    async function sendChat() {
+      const inp = document.getElementById('chat-in');
+      const btn = document.getElementById('btn-send');
+      const msg = inp.value.trim();
+      if (!msg || chatBusy) return;
+      chatBusy = true;
+      btn.disabled = true;
+      btn.textContent = '生成中...';
+      inp.value = '';
+      document.getElementById('v-speech').textContent = '💭 声帯モデルが応答を生成中...';
+      try {
+        await post('/api/v1/chat', { message: msg, speaker_id: document.getElementById('spk-sel').value });
+        apply(await (await fetch('/api/v1/spot_state')).json());
+      } finally {
+        chatBusy = false;
+        btn.disabled = false;
+        btn.textContent = '送信';
+      }
+    }
+    document.getElementById('btn-send').onclick = sendChat;
+    document.getElementById('chat-in').onkeydown = (e) => { if (e.key === 'Enter') sendChat(); };
+
+    fetch('/api/v1/spot_state').then(r => r.json()).then(apply);
+    setInterval(async () => {
+      if (!running || busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try { apply(await post('/api/v1/spot_step', { steps: 1 })); } catch (_) {}
+      busy = false;
+    }, 280);
+  </script>
+</body>
+</html>

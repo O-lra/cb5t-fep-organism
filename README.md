@@ -1,16 +1,17 @@
-# Meu — Local CB5T + FEP-AI Cognitive Organism (`v21.2` → `v22.0` → `v23.0`)
+# Meu v24.1 — Local CB5T + FEP-AI Cognitive Organism (`v21.2` → `v22.0` → `v23.0` → `v24.1`)
 
-**Author:** `O-l` ｜ **X (Twitter):** https://x.com/Olauec
+**Author:** `O-lra` ｜ **X (Twitter):** https://x.com/Olauec
 
 ![Meu 30-second Demo](./meu_demo_30s.gif)
 
-**Meu（メウ / ミュー）** は、**Cybernetic Big Five Theory × Free Energy Principle & Active Inference** の理論枠組み（DeYoung, 2015; Safron & DeYoung, 2021; Safron & Sheikhbahaee, 2023）を、**個人 PC 1 台・完全ローカル・API 課金ゼロ** で動くエンドツーエンド人工人格／人工生命コアとして実装し、**同一の外側モジュール（2 層 RAG・多人数 ToM・声帯 LLM・`/api/v1/*`）のまま頭脳コアを 3 段階で進化・比較検証した** オープンソースリファレンス実装です。
+**Meu（メウ / ミュー）** は、**Cybernetic Big Five Theory × Free Energy Principle & Active Inference** の理論枠組み（DeYoung, 2015; Safron & DeYoung, 2021; Safron & Sheikhbahaee, 2023）を、**個人 PC 1 台・完全ローカル・API 課金ゼロ** で動くエンドツーエンド人工人格／人工生命コアとして実装し、**同一の外側モジュール（2 層 RAG・多人数 ToM・声帯 LLM・`/api/v1/*`）のまま頭脳コアと身体接地を 4 段階で進化・比較検証した** オープンソースリファレンス実装です。
 
-| バージョン | 頭脳コアの進化 | 主要検証結果 | 詳細 |
+| バージョン | 頭脳コア・身体接地の進化 | 主要検証結果 | 詳細 |
 | :--- | :--- | :--- | :--- |
 | **`Meu v21.2`** | 単層 CB5T+FEP-AI 精度重み MPPI＋768d ゲート 2 層 RAG＋多人数 ToM | 未経験捏造 **0/6 vs 6/6** ($p=0.0022$)・無関係混入 **0/12 vs 7/12** ($p=0.0046$)・孤立精度シフト **`+0.198`** | [PAPER_v21.md](./PAPER_v21.md) |
 | **`Meu v22.0`** | 2 階層メタ精度調停（気質/気分 2 時間スケール・ルールと絆の葛藤） | 低電池 28% 信頼危機踏みとどまり **100% vs 0%**・38% `if` 文ゼロで 200 tick 生存 **100%** | [README_v22.md](./README_v22.md) |
 | **`Meu v23.0`** | 3 層局所皮質マイクロサーキット（96 変数 ODE, `0.40ms/step`）＋行動パラメータ同化 PoC | ショック後皮質残響 **10.0 tick**・動作ジャーク **11.5% 改善**・ペルソナ同化 MSE **最大 93.0% 削減** | [README_v23.md](./README_v23.md) |
+| **`Meu v24.1`** | Spot 型 4 足末梢シミュレータ（`/spot`）＋モーター非依存 **空間予測誤差 $\varepsilon_{\text{space}}$ 立体接地**＋オンライン歩幅適応 | 暗闇衝突 **73.1% 削減**・地図精度 **99.1%**・滑り路面適応誤差 **97.7% 削減**（幻の壁 0）・壁チートなし 200 tick 生存 **100%** | [README_v24.md](./README_v24.md) |
 
 - 告知テンプレート・30 秒デモ撮影台本：[LAUNCH_KIT.md](./LAUNCH_KIT.md)
 - 3 バージョン直接比較ログ：[comparison_v21_v22_v23.json](./comparison_v21_v22_v23.json)

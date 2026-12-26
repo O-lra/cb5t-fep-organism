@@ -13,6 +13,7 @@ env/
 memories_v21/
 memories_v22/
 memories_v23/
+memories_v24/
 *.db
 *.db-journal
 *.db-wal

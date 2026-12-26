@@ -30,6 +30,7 @@ from hierarchical_meta_v22 import (
     init_hierarchical_meta_state,
 )
 from cortical_microcircuit_v23 import CanonicalCorticalMicrocircuitV23, CorticalProfileV23
+from spot_quadruped_sim_v24 import SpatialGroundingCoreV24
 
 
 SLOT1_MEANINGS = ["now", "past", "if_risk", "together"]
@@ -244,6 +245,7 @@ class FEPAgentCoreV5:
         self.conflict: float = 0.0
         self.hierarchical_meta: Dict[str, Any] = init_hierarchical_meta_state()
         self.cortical_core = CanonicalCorticalMicrocircuitV23(n_units=24, seed=42)
+        self.spatial_grounding = SpatialGroundingCoreV24(grid_size=16, world_half=4.0)
         self.sleep_count: int = 0
         self.asking_unknown: bool = False
         self.belief_revisions: List[str] = []
@@ -309,6 +311,28 @@ class FEPAgentCoreV5:
         )
         if self.hierarchical_meta["relational_urgency"] < 0.05:
             self.hierarchical_meta["relational_urgency"] = 0.0
+
+    def step_spatial_feedback(
+        self,
+        pred_pos: Tuple[float, float, float],
+        actual_pos: Tuple[float, float, float],
+        contact: bool,
+        had_external_push: bool = False,
+        prev_pos: Optional[Tuple[float, float, float]] = None,
+    ) -> Dict[str, Any]:
+        """Feed pure spatial prediction error (actual - predicted) into Meu's VFE, emotions, stride gain & obstacle map."""
+        fb = self.spatial_grounding.observe_spatial_feedback(pred_pos, actual_pos, contact, prev_pos=prev_pos)
+        svfe = float(fb["spatial_vfe"])
+        self.vfe = round(max(float(self.vfe) * 0.65, svfe * 140.0), 2)
+        if had_external_push:
+            self.emotions["fear"] = min(100.0, self.emotions["fear"] + min(45.0, 22.0 + svfe * 55.0))
+            self.emotions["relief"] = max(0.0, self.emotions["relief"] - 14.0)
+        elif contact and svfe > 0.14:
+            self.emotions["fear"] = min(100.0, self.emotions["fear"] + min(18.0, svfe * 35.0))
+        else:
+            self.emotions["fear"] = max(0.0, self.emotions["fear"] - 2.2)
+            self.emotions["relief"] = min(100.0, self.emotions["relief"] + 0.8)
+        return fb
 
     def add_episode(self, tick: int, kind: str, text: str):
         if self.episodes and self.episodes[0].kind == kind and tick - self.episodes[0].tick < 10:
