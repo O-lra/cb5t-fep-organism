@@ -1,0 +1,77 @@
+{
+  "system": "Meu v24-TRPG (Discrete Active Inference Role-Card Awakening + v22/v23/v24 Organism Core)",
+  "author": "O-lra",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "B1_uncontradicted_blind_route": {
+    "final_guard_posterior": {
+      "mean": 0.9975,
+      "std": 0.0
+    },
+    "awakened_rate": 0.0,
+    "END1_rate": 1.0
+  },
+  "B2_decoy_awakening_trusted_bond_route": {
+    "final_decoy_posterior": {
+      "mean": 0.995,
+      "std": 0.0
+    },
+    "awakened_rate": 1.0,
+    "climax_f_stay": {
+      "mean": 1.527,
+      "std": 0.0013
+    },
+    "climax_f_charge": {
+      "mean": 0.3512,
+      "std": 0.0004
+    },
+    "END3_true_bond_rate": 1.0
+  },
+  "B3_decoy_awakening_harsh_rebellion_route": {
+    "final_decoy_posterior": {
+      "mean": 0.9854,
+      "std": 0.0
+    },
+    "awakened_rate": 1.0,
+    "final_tom_caution": {
+      "mean": 0.71,
+      "std": 0.0
+    },
+    "final_tom_trust": {
+      "mean": 0.18,
+      "std": 0.0
+    },
+    "END2_rebellion_rate": 1.0
+  },
+  "B4_ark_inheritor_awakening_route": {
+    "final_ark_posterior": {
+      "mean": 0.98,
+      "std": 0.0
+    },
+    "awakened_rate": 1.0,
+    "final_kl_from_prior": {
+      "mean": 2.8825,
+      "std": 0.0
+    },
+    "END4_ark_inheritor_rate": 1.0
+  },
+  "B5_cb5t_openness_sensitivity": {
+    "high_openness_O_085": {
+      "step1_guard_posterior": 0.2671,
+      "step1_awakened": true,
+      "awakened_step": 1,
+      "step2_kl_from_prior": 1.8841
+    },
+    "low_openness_O_020": {
+      "step1_guard_posterior": 0.5468,
+      "step1_awakened": false,
+      "awakened_step": 2,
+      "step2_kl_from_prior": 1.0569
+    }
+  }
+}

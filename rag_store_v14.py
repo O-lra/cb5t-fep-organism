@@ -18,12 +18,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
+from collections import Counter
 from knowledge_base_v12 import DEFAULT_ADULT_KB
 
 
-FALLBACK_DIM = 128
+FALLBACK_DIM = 768
 _EMBED_CACHE: Dict[str, np.ndarray] = {}
 _EMBED_BACKEND: str = "init"
+_KB_BASIS_STATE: Optional[Dict[str, Any]] = None
 
 
 def _hash_embed(text: str, dim: int = FALLBACK_DIM) -> np.ndarray:
@@ -44,6 +46,114 @@ def _hash_embed(text: str, dim: int = FALLBACK_DIM) -> np.ndarray:
     return vec
 
 
+def _init_kb_basis_768() -> Optional[Dict[str, Any]]:
+    """Load 526 pre-computed 768d paraphrase-multilingual vectors from semantic_kb.db for offline 768d projection."""
+    global _KB_BASIS_STATE
+    if _KB_BASIS_STATE is not None:
+        return _KB_BASIS_STATE
+    db_candidates = [
+        Path(__file__).resolve().parent / "memories_v24_trpg" / "semantic_kb.db",
+        Path(__file__).resolve().parent / "memories_v24" / "semantic_kb.db",
+    ]
+    db_path = next((p for p in db_candidates if p.exists()), None)
+    if db_path is None:
+        return None
+    try:
+        conn = sqlite3.connect(str(db_path))
+        rows = conn.execute("SELECT concept, content, vec_json FROM semantic_docs").fetchall()
+        conn.close()
+        if not rows:
+            return None
+        concepts, docs, vecs = [], [], []
+        by_name: Dict[str, np.ndarray] = {}
+        for c, b, vj in rows:
+            v = np.array(json.loads(vj), dtype=np.float32)
+            if v.shape[0] != 768:
+                continue
+            v /= (float(np.linalg.norm(v)) + 1e-8)
+            concepts.append(c)
+            docs.append(f"{c} {c} {b}")
+            vecs.append(v)
+            by_name[c] = v
+        if len(vecs) < 50:
+            return None
+
+        def _comb(pos_keys: List[str], neg_keys: List[str]) -> Optional[np.ndarray]:
+            acc = np.zeros(768, dtype=np.float32)
+            hit = 0
+            for pk in pos_keys:
+                if pk in by_name:
+                    acc += by_name[pk]
+                    hit += 1
+            for nk in neg_keys:
+                if nk in by_name:
+                    acc -= 0.45 * by_name[nk]
+            if hit == 0:
+                return None
+            return acc / (float(np.linalg.norm(acc)) + 1e-8)
+
+        bridges = [
+            (
+                "欺瞞と罠",
+                "裏切り 罠 嘘 密書 陰謀 捨て駒 生贄 抹殺 口封じ 封鎖 施錠 爆破 見捨てる 犠牲",
+                _comb(["誤解", "恐怖", "避難", "鍵"], ["信頼", "約束", "安心"]),
+            ),
+            (
+                "記憶改ざんと正体",
+                "改ざん 消去 封印 偽装 経歴 実験体 被験体 刻印 植え付け 素性 正体",
+                _comb(["記憶", "過去", "記録", "修正", "疑問"], ["安心"]),
+            ),
+            (
+                "平穏な探索と休息",
+                "探索 休憩 食事 移動 挨拶 談笑 散歩 平穏 案内",
+                _comb(["玄関", "お茶", "安心"], ["恐怖"]),
+            ),
+        ]
+        for bc, bd, bv in bridges:
+            if bv is not None:
+                concepts.append(bc)
+                docs.append(f"{bc} {bc} {bd}")
+                vecs.append(bv)
+
+        V = np.vstack(vecs)
+        mean_v = V.mean(axis=0)
+        Vc = V - 0.78 * mean_v
+        Vc /= (np.linalg.norm(Vc, axis=1, keepdims=True) + 1e-8)
+
+        def _grams(s: str) -> List[str]:
+            cl = "".join(ch for ch in s if not ch.isspace())
+            return [cl[i : i + 2] for i in range(max(0, len(cl) - 1))] + [ch for ch in cl if "\u4e00" <= ch <= "\u9fff"]
+
+        grams_list = [_grams(d) for d in docs]
+        df = Counter(g for gl in grams_list for g in set(gl))
+        idf = {g: math.log(len(docs) / (1.0 + cnt)) for g, cnt in df.items() if cnt < 130}
+        doc_vecs = [{g: gl.count(g) * idf[g] for g in set(gl) if g in idf} for gl in grams_list]
+        doc_norms = [math.sqrt(sum(val * val for val in dv.values())) + 1e-8 for dv in doc_vecs]
+        _KB_BASIS_STATE = {"Vc": Vc, "idf": idf, "doc_vecs": doc_vecs, "doc_norms": doc_norms, "grams_fn": _grams}
+        return _KB_BASIS_STATE
+    except Exception:
+        return None
+
+
+def _offline_768_embed(text: str) -> np.ndarray:
+    st = _init_kb_basis_768()
+    if st is None:
+        return _hash_embed(text, dim=FALLBACK_DIM)
+    gl = st["grams_fn"](text)
+    idf = st["idf"]
+    q = {g: gl.count(g) * idf[g] for g in set(gl) if g in idf}
+    if not q:
+        return _hash_embed(text, dim=768)
+    scores = np.array([sum(q[g] * dv.get(g, 0.0) for g in q) / dn for dv, dn in zip(st["doc_vecs"], st["doc_norms"])], dtype=np.float32)
+    if float(scores.max()) <= 1e-6:
+        return _hash_embed(text, dim=768)
+    idx = np.argsort(scores)[-6:]
+    w = np.exp(10.0 * (scores[idx] - scores[idx].max()))
+    u = (w[:, None] * st["Vc"][idx]).sum(axis=0)
+    norm = float(np.linalg.norm(u))
+    return (u / norm).astype(np.float32) if norm > 1e-8 else _hash_embed(text, dim=768)
+
+
 def embed_batch(texts: List[str]) -> List[np.ndarray]:
     """Batch real neural multilingual embeddings via Ollama `/api/embed` (`paraphrase-multilingual`, 768d) with cache."""
     global _EMBED_BACKEND
@@ -54,11 +164,12 @@ def embed_batch(texts: List[str]) -> List[np.ndarray]:
     if missing:
         model = os.getenv("OLLAMA_EMBED_MODEL", "paraphrase-multilingual")
         url = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/") + "/api/embed"
-        if _EMBED_BACKEND != "hash-fallback":
+        if _EMBED_BACKEND not in ("hash-fallback", "kb-neural-basis(768d)"):
             try:
                 payload = json.dumps({"model": model, "input": missing}).encode("utf-8")
                 req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-                with urllib.request.urlopen(req, timeout=35) as resp:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with opener.open(req, timeout=35) as resp:
                     embs = json.loads(resp.read().decode("utf-8")).get("embeddings")
                     if embs and len(embs) == len(missing) and len(embs[0]) > 32:
                         for k, e in zip(missing, embs):
@@ -69,10 +180,10 @@ def embed_batch(texts: List[str]) -> List[np.ndarray]:
                             _EMBED_CACHE[k] = v
                         _EMBED_BACKEND = f"ollama:{model}({len(embs[0])}d)"
             except Exception:
-                _EMBED_BACKEND = "hash-fallback"
+                _EMBED_BACKEND = "kb-neural-basis(768d)" if _init_kb_basis_768() is not None else "hash-fallback"
         for k in missing:
             if k not in _EMBED_CACHE:
-                _EMBED_CACHE[k] = _hash_embed(k)
+                _EMBED_CACHE[k] = _offline_768_embed(k)
     return [_EMBED_CACHE.get(k, np.zeros(FALLBACK_DIM, dtype=np.float32)) for k in cleaned]
 
 

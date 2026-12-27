@@ -1,9 +1,9 @@
 cff-version: 1.2.0
-title: "Meu v24.1: Local CB5T + FEP-AI Cognitive Organism with Spot Quadruped Spatial-VFE Grounding"
-message: "If you use Meu v24.1 or its benchmarks, please cite it as below."
+title: "Meu v25.0-trpg: Universal Local CB5T + FEP-AI TRPG Player Core with Bayesian Handout Awakening"
+message: "If you use Meu v25.0-trpg or its benchmarks, please cite it as below."
 type: software
-version: "24.1.0"
-date-released: "2026-12-26"
+version: "25.0.0-trpg"
+date-released: "2026-12-27"
 license: MIT
 repository-code: "https://github.com/O-lra/cb5t-fep-organism"
 authors:
@@ -12,17 +12,17 @@ keywords:
   - active-inference
   - free-energy-principle
   - cybernetic-big-five-theory
+  - trpg-ai-player
+  - bayesian-belief-updating
   - cortical-microcircuit
-  - quadruped-robotics
-  - spatial-prediction-error
+  - ccfolia
+  - bcdice
   - local-llm
-  - artificial-life
 abstract: >-
-  Meu v24.1 extends the local CB5T + FEP-AI Cognitive Organism (v21.2 -> v22.0 -> v23.0)
-  with a motor-agnostic Spot-style quadruped peripheral simulator and spatial prediction-error
-  grounding core (spatial_vfe = ||p_actual - p_pred||). Without exposing servo RPMs or 12-DOF
-  kinematics to the cognitive core, Meu v24.1 learns 3D obstacle boundaries in pitch darkness
-  (99.1% map precision, 73.1% blind collision reduction), adapts stride gain online on slippery
-  terrain (97.7% VFE reduction, 0 phantom walls), couples external push shocks to v23 L5/6
-  cortical reverberation and protective crouch, and achieves 100% 200-tick survival with zero
-  wall-peeking cheats.
+  Meu v25.0-trpg extends the local CB5T + FEP-AI Cognitive Organism (v21.2 -> v24.1) into a
+  scenario-agnostic AI TRPG Player Core (/player) and playable 5-scene showcase (/trpg).
+  Rather than acting as an omniscient GM, Meu joins any commercial or community TRPG scenario
+  believing only its handed-out role card (P_0 = 0.84-0.86), detects contradictions autonomously
+  via 768d Bayesian belief updating modulated by CB5T Openness precision, couples BCDice rolls
+  and SAN madness directly to cortical/somatic states, exports official CCFOLIA character JSON,
+  and carries over persistent explorer relationships across scenarios without requiring Ollama.

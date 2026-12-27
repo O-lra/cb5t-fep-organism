@@ -31,6 +31,7 @@ from hierarchical_meta_v22 import (
 )
 from cortical_microcircuit_v23 import CanonicalCorticalMicrocircuitV23, CorticalProfileV23
 from spot_quadruped_sim_v24 import SpatialGroundingCoreV24
+from trpg_role_inference_v24 import RoleCardBayesianCoreV24
 
 
 SLOT1_MEANINGS = ["now", "past", "if_risk", "together"]
@@ -246,6 +247,7 @@ class FEPAgentCoreV5:
         self.hierarchical_meta: Dict[str, Any] = init_hierarchical_meta_state()
         self.cortical_core = CanonicalCorticalMicrocircuitV23(n_units=24, seed=42)
         self.spatial_grounding = SpatialGroundingCoreV24(grid_size=16, world_half=4.0)
+        self.role_card = RoleCardBayesianCoreV24()
         self.sleep_count: int = 0
         self.asking_unknown: bool = False
         self.belief_revisions: List[str] = []

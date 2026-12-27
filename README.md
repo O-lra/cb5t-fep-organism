@@ -1,17 +1,18 @@
-# Meu v24.1 — Local CB5T + FEP-AI Cognitive Organism (`v21.2` → `v22.0` → `v23.0` → `v24.1`)
+# Meu v25.0-trpg — Local CB5T + FEP-AI Cognitive Organism & Universal TRPG Player (`v21.2` → `v25.0-trpg`)
 
 **Author:** `O-lra` ｜ **X (Twitter):** https://x.com/Olauec
 
 ![Meu 30-second Demo](./meu_demo_30s.gif)
 
-**Meu（メウ / ミュー）** は、**Cybernetic Big Five Theory × Free Energy Principle & Active Inference** の理論枠組み（DeYoung, 2015; Safron & DeYoung, 2021; Safron & Sheikhbahaee, 2023）を、**個人 PC 1 台・完全ローカル・API 課金ゼロ** で動くエンドツーエンド人工人格／人工生命コアとして実装し、**同一の外側モジュール（2 層 RAG・多人数 ToM・声帯 LLM・`/api/v1/*`）のまま頭脳コアと身体接地を 4 段階で進化・比較検証した** オープンソースリファレンス実装です。
+**Meu（メウ / ミュー）** は、**Cybernetic Big Five Theory × Free Energy Principle & Active Inference** の理論枠組み（DeYoung, 2015; Safron & DeYoung, 2021; Safron & Sheikhbahaee, 2023）を、**個人 PC 1 台・完全ローカル・API 課金ゼロ** で動くエンドツーエンド人工人格／人工生命コアとして実装し、**同一の外側モジュール（2 層 RAG・多人数 ToM・声帯 LLM・`/api/v1/*`）のまま頭脳コア・身体接地・汎用 TRPG プレイヤーへ 5 段階で進化・比較検証した** オープンソースリファレンス実装です。
 
-| バージョン | 頭脳コア・身体接地の進化 | 主要検証結果 | 詳細 |
+| バージョン | 頭脳コア・身体接地・ゲーム展開の進化 | 主要検証結果 | 詳細 |
 | :--- | :--- | :--- | :--- |
 | **`Meu v21.2`** | 単層 CB5T+FEP-AI 精度重み MPPI＋768d ゲート 2 層 RAG＋多人数 ToM | 未経験捏造 **0/6 vs 6/6** ($p=0.0022$)・無関係混入 **0/12 vs 7/12** ($p=0.0046$)・孤立精度シフト **`+0.198`** | [PAPER_v21.md](./PAPER_v21.md) |
 | **`Meu v22.0`** | 2 階層メタ精度調停（気質/気分 2 時間スケール・ルールと絆の葛藤） | 低電池 28% 信頼危機踏みとどまり **100% vs 0%**・38% `if` 文ゼロで 200 tick 生存 **100%** | [README_v22.md](./README_v22.md) |
 | **`Meu v23.0`** | 3 層局所皮質マイクロサーキット（96 変数 ODE, `0.40ms/step`）＋行動パラメータ同化 PoC | ショック後皮質残響 **10.0 tick**・動作ジャーク **11.5% 改善**・ペルソナ同化 MSE **最大 93.0% 削減** | [README_v23.md](./README_v23.md) |
 | **`Meu v24.1`** | Spot 型 4 足末梢シミュレータ（`/spot`）＋モーター非依存 **空間予測誤差 $\varepsilon_{\text{space}}$ 立体接地**＋オンライン歩幅適応 | 暗闇衝突 **73.1% 削減**・地図精度 **99.1%**・滑り路面適応誤差 **97.7% 削減**（幻の壁 0）・壁チートなし 200 tick 生存 **100%** | [README_v24.md](./README_v24.md) |
+| **`Meu v25.0-trpg`** | **汎用 TRPG プレイヤーコア（`/player`）＋ 5 シーン体験版（`/trpg`）**（768d ゼロ辞書 HO 矛盾覚醒・BCDice/SAN狂気・ココフォリア `Ctrl+V` 駒出力・超シンプルゲームUI ⇄ フル内部脳解析切替） | 未見 3 ジャンル純 PL 自動覚醒 **誤報 0% / 覚醒 100%**・5 シード 4 エンド創発分岐 **100%**・継続探索者の信頼/警戒引き継ぎ実証・Ollama なし単体オフライン起動対応 | [README_v24_trpg.md](./README_v24_trpg.md) |
 
 - 告知テンプレート・30 秒デモ撮影台本：[LAUNCH_KIT.md](./LAUNCH_KIT.md)
 - 3 バージョン直接比較ログ：[comparison_v21_v22_v23.json](./comparison_v21_v22_v23.json)
@@ -85,9 +86,13 @@ ollama pull paraphrase-multilingual
 ```
 
 ### 3. 中立一般知識 DB（526 項目）の初回構築と起動
-**Windows（PowerShell ワンクリック起動）:**
+**Windows（PowerShell ワンクリック起動 — 最新 `v25.0-trpg`）:**
 ```powershell
-.\start_v21.ps1
+.\start_v24_trpg.ps1
+# 汎用TRPGプレイヤー: http://127.0.0.1:8789/player
+# 5シーン体験版:     http://127.0.0.1:8789/trpg
+# 4足Spot 3D空間:    http://127.0.0.1:8789/spot
+# フル内部脳画面:    http://127.0.0.1:8789/
 ```
 
 **手動起動（Windows / Mac / Linux 共通）:**

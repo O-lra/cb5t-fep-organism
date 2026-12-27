@@ -1,0 +1,34 @@
+{
+  "embed_backend": "kb-neural-basis(768d)",
+  "G1_coc6_unseen_pure_pl": {
+    "mundane_false_alarm": false,
+    "mundane_ho_intact_prob": 0.855,
+    "reveal_awakened": true,
+    "reveal_ho_intact_prob": 0.0,
+    "reveal_top_hypothesis": "hidden_identity_or_memory",
+    "reveal_kl": 2.5257,
+    "proposed_bcdice": "CCB<=50 【オカルト】"
+  },
+  "G2_shinobigami_unseen_pure_pl": {
+    "mundane_false_alarm": false,
+    "reveal_awakened": true,
+    "reveal_ho_intact_prob": 0.1704,
+    "reveal_top_hypothesis": "betrayal_or_trap",
+    "proposed_bcdice_2d6": "2D6>=7 【回避】"
+  },
+  "G3_persistent_explorer_transfer": {
+    "new_scenario_ho_reset_prob": 0.84,
+    "kind_partner_trust_carried": 0.71,
+    "harsh_partner_caution_carried": 1.0,
+    "trust_preserved": true,
+    "caution_preserved": true
+  },
+  "G4_bcdice_san_and_ccfolia": {
+    "san_before": 62,
+    "san_after_heavy_fail": 56,
+    "effective_san_with_terror": 50,
+    "madness_triggered": "一時的狂気：過剰防衛・警戒硬直",
+    "somatic_skill_penalty": -10,
+    "ccfolia_clipboard_schema_valid": true
+  }
+}

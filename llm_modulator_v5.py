@@ -46,6 +46,7 @@ class GroundedLLMModulatorV5:
         ask_unknown: bool = False,
         use_intent_router: bool = True,
         speaker_id: Optional[str] = None,
+        trpg_context: Optional[str] = None,
     ) -> str:
         sid = speaker_id or agent.active_speaker
         pm = agent.get_or_create_partner(sid)
@@ -114,6 +115,20 @@ class GroundedLLMModulatorV5:
             parts.append(f"【{sid}との約束】{pm['promises'][0]}")
         if tone_from_this_speaker and (("緊張" in tone_lbl) or (route == "affective_dialogue" and tone_lbl != "静寂")):
             parts.append(f"【この相手の声トーン】{tone_lbl}")
+        rc = getattr(agent, "role_card", None)
+        if rc is not None and route != "neutral_knowledge":
+            rcs = rc.snapshot()
+            if rcs["role_awakened"]:
+                parts.append(
+                    f"【TRPG 役割カード矛盾への覚醒！】初期配布カード「{rcs['handed_card_jp']}」への確信度が "
+                    f"{rcs['posterior']['guard_unit']*100:.0f}% へ崩れ、本当の役割は「{rcs['top_role_jp']}」"
+                    f"({rcs['top_prob']*100:.0f}%) ではないかと強く疑っている！この違和感と真実への問いを言葉に滲ませること。"
+                )
+            elif rcs["cumulative_surprise"] > 0.5:
+                parts.append(
+                    f"【TRPG 役割カードへの微かな違和感】初期カード「{rcs['handed_card_jp']}」({rcs['posterior']['guard_unit']*100:.0f}%) と"
+                    f"目の前の証拠の食い違いに少し戸惑っている。"
+                )
         if (sp_caution >= 45.0) and (autonomy >= 55 or pride >= 60):
             parts.append(f"【高次欲求】自立反発={autonomy:.0f}%, プライド={pride:.0f}%")
         hm = getattr(agent, "hierarchical_meta", None)
@@ -153,6 +168,8 @@ class GroundedLLMModulatorV5:
             if recalled:
                 parts.append(f"【関連する体験記憶】\n{ep_lines}")
 
+        if trpg_context:
+            parts.append(f"【TRPG 現在の配布HO・内部信念】{trpg_context}")
         if completed_goal:
             parts.append(f"【達成した目標】{completed_goal}")
         if ask_unknown:
@@ -177,6 +194,7 @@ class GroundedLLMModulatorV5:
         ask_unknown: bool = False,
         use_intent_router: bool = True,
         speaker_id: Optional[str] = None,
+        trpg_context: Optional[str] = None,
     ) -> str:
         state_prompt = self._build_prompt(
             agent,
@@ -186,6 +204,7 @@ class GroundedLLMModulatorV5:
             ask_unknown,
             use_intent_router=use_intent_router,
             speaker_id=speaker_id,
+            trpg_context=trpg_context,
         )
         if self.backend == "ollama":
             try:
@@ -197,7 +216,8 @@ class GroundedLLMModulatorV5:
                     "options": {"num_predict": 140},
                 }).encode("utf-8")
                 req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-                with urllib.request.urlopen(req, timeout=180) as resp:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with opener.open(req, timeout=180) as resp:
                     body = json.loads(resp.read().decode("utf-8"))
                     txt = str(body.get("response", "")).strip()
                     if txt:

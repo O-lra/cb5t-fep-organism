@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meu TRPG：偽りの役割カード（体験版）</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2b;
+      --surface-2: #1a2338;
+      --border: #273454;
+      --text: #f1f5ff;
+      --muted: #93a3c7;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #18223d 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      background: rgba(11, 15, 25, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand-left h1 { font-size: 16.5px; margin: 0; }
+    .mode-switch {
+      display: inline-flex;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: #2563eb; color: #fff; }
+    .mode-btn.xray.active { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; }
+    .top-right { display: flex; gap: 8px; }
+    .btn, .nav-a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    .btn:hover, .nav-a:hover { border-color: var(--cyan); }
+
+    /* ULTRA-SIMPLE GAME VIEW */
+    .game-wrap {
+      max-width: 820px;
+      margin: 18px auto 32px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero-strip {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      flex-wrap: wrap;
+    }
+    .hero-strip.awakened { border-color: var(--crimson); box-shadow: 0 0 24px rgba(239, 68, 68, 0.28); }
+    .hero-strip.ark { border-color: var(--violet); box-shadow: 0 0 24px rgba(167, 139, 250, 0.3); }
+    .avatar-mini {
+      width: 78px;
+      height: 70px;
+      border-radius: 14px;
+      background: radial-gradient(circle, #21325a 0%, #0b101e 85%);
+      border: 2px solid #364c7d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .hero-strip.awakened .avatar-mini { border-color: var(--crimson); }
+    .hero-strip.ark .avatar-mini { border-color: var(--violet); }
+    .hero-info { flex: 1; min-width: 210px; }
+    .mood-tag {
+      font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; margin-left: 8px;
+    }
+    .hero-strip.awakened .mood-tag { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .mini-stats { display: flex; gap: 8px; font-size: 12px; font-weight: 600; flex-wrap: wrap; }
+    .stat-chip { background: var(--surface-2); border: 1px solid var(--border); padding: 6px 11px; border-radius: 10px; }
+
+    .story-box {
+      background: #0d1220;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .msg { padding: 12px 15px; border-radius: 12px; font-size: 14.5px; line-height: 1.7; white-space: pre-wrap; }
+    .msg.GM { background: rgba(148, 163, 184, 0.10); border-left: 4px solid #94a3b8; color: #e2e8f0; }
+    .msg.Player { background: rgba(56, 189, 248, 0.14); border-left: 4px solid var(--cyan); align-self: flex-end; max-width: 88%; }
+    .msg.Meu { background: rgba(16, 185, 129, 0.14); border-left: 4px solid var(--emerald); }
+    .msg.Meu.awk { background: rgba(245, 158, 11, 0.15); border-left-color: var(--amber); }
+    .spk { display: block; font-size: 11.5px; font-weight: 700; opacity: 0.8; margin-bottom: 3px; }
+
+    .choices-box { display: flex; flex-direction: column; gap: 8px; }
+    .choice-btn {
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid #35456c;
+      background: linear-gradient(90deg, #18233c, #131c30);
+      color: var(--text);
+      font-size: 14.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .choice-btn:hover:not(:disabled) { border-color: var(--cyan); transform: translateX(4px); background: #203052; }
+    .choice-btn:disabled { opacity: 0.5; }
+    .ending-card {
+      background: linear-gradient(135deg, #1e1b4b, #172554);
+      border: 2px solid var(--amber);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .free-row { display: flex; gap: 8px; }
+    .free-row input {
+      flex: 1; background: #0a0f1c; border: 1px solid var(--border); color: var(--text);
+      padding: 11px 14px; border-radius: 10px; font-size: 14px;
+    }
+
+    /* FULL COMPLEX INTERNAL MECHANICS VIEW */
+    .xray-wrap {
+      max-width: 1440px;
+      margin: 16px auto 28px;
+      padding: 0 18px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .xray-subtabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .subtab-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 15px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .subtab-btn.active { background: #4c1d95; border-color: #a78bfa; color: #fff; }
+    .xray-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .xray-grid { grid-template-columns: 1fr; } }
+    .xray-card { background: var(--surface); border: 1px solid #4c1d95; border-radius: 14px; padding: 16px; }
+    .bar-bg { height: 9px; background: #090d16; border-radius: 999px; overflow: hidden; border: 1px solid #233050; }
+    .bar-fill { height: 100%; transition: width 0.3s; }
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+    .metric-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+    .metric-box .k { font-size: 11px; color: var(--muted); }
+    .metric-box .v { font-size: 15.5px; font-weight: 700; margin-top: 2px; }
+    .clue-item { background: var(--surface-2); border-left: 3px solid var(--cyan); padding: 8px 10px; border-radius: 7px; font-size: 12.5px; margin-bottom: 6px; }
+    .clue-item.awk { border-left-color: var(--crimson); background: rgba(239, 68, 68, 0.14); }
+    .live-iframe { width: 100%; height: 78vh; border: 1px solid #4c1d95; border-radius: 14px; background: #0a0d16; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand-left">
+      <h1>🎲 Meu TRPG（5シーン体験版）</h1>
+      <div class="mode-switch">
+        <button id="tabGame" class="mode-btn active" onclick="setView('game')">🎮 ゲーム</button>
+        <button id="tabXray" class="mode-btn xray" onclick="setView('xray')">🔬 内部の仕組み（フル解析）</button>
+      </div>
+    </div>
+    <div class="top-right">
+      <button class="btn" onclick="resetSession()">🔄 最初から</button>
+      <a class="nav-a" style="border-color:#10b981;color:#6ee7b7;" href="/player">🎭 汎用PL版</a>
+    </div>
+  </div>
+
+  <!-- ===================== 1. ULTRA-SIMPLE GAME VIEW ===================== -->
+  <div id="gameView" class="game-wrap">
+    <div id="heroStrip" class="hero-strip">
+      <div class="avatar-mini">
+        <svg viewBox="0 0 180 155" width="66" height="58">
+          <polygon points="44,54 32,16 68,38" fill="#1e293b" stroke="#60a5fa" stroke-width="3" />
+          <polygon points="136,54 148,16 112,38" fill="#1e293b" stroke="#60a5fa" stroke-width="3" />
+          <ellipse cx="90" cy="86" rx="52" ry="45" fill="#1e293b" stroke="#93c5fd" stroke-width="3" />
+          <ellipse cx="90" cy="90" rx="40" ry="30" fill="#0b1222" />
+          <ellipse cx="72" cy="86" rx="8" ry="9.5" fill="#38bdf8" id="eyeL" />
+          <ellipse cx="108" cy="86" rx="8" ry="9.5" fill="#38bdf8" id="eyeR" />
+          <path id="mouthP" d="M 80 105 Q 90 112 100 105" stroke="#7dd3fc" stroke-width="3" fill="none" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="hero-info">
+        <div>
+          <strong style="font-size:16px;">相棒 Meu</strong>
+          <span id="gMoodTag" class="mood-tag">✨ 同行中</span>
+        </div>
+        <div style="margin-top:6px;font-size:13px;color:var(--muted);">
+          <span id="gCardIcon">🃏</span> 役割カード：<strong id="gCardTitle" style="color:var(--text);">人類調査隊の護衛機</strong>
+        </div>
+      </div>
+      <div class="mini-stats">
+        <div class="stat-chip" id="sceneStep">Scene 1 / 5</div>
+        <div class="stat-chip">🔋 <span id="gBat">84%</span></div>
+        <div class="stat-chip">🤝 <span id="gBond">様子見</span></div>
+      </div>
+    </div>
+
+    <div id="storyBox" class="story-box"></div>
+
+    <div id="endingBox" class="ending-card" style="display:none;">
+      <h3 id="endTitle" style="margin:0 0 6px;color:#fde68a;"></h3>
+      <p id="endSummary" style="margin:0 0 14px;font-size:14.5px;line-height:1.65;"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn" style="background:#b45309;border-color:#f59e0b;" onclick="resetSession()">🔄 別ルートで遊ぶ（全4エンド）</button>
+        <button class="btn" style="background:#5b21b6;border-color:#a78bfa;" onclick="setView('xray')">🔬 なぜこの結末になったか中身を見る</button>
+      </div>
+    </div>
+
+    <div id="choicesBox" class="choices-box"></div>
+
+    <div id="freeArea" class="free-row">
+      <input id="freeTextInput" type="text" placeholder="自由なセリフでも進められます（Enterで送信）" onkeydown="if(event.key==='Enter') sendFreeText()" />
+      <button id="sendFreeBtn" class="btn" style="background:#2563eb;border-color:#3b82f6;padding:0 18px;" onclick="sendFreeText()">発言</button>
+    </div>
+  </div>
+
+  <!-- ===================== 2. FULL COMPLEX INTERNAL MECHANICS VIEW ===================== -->
+  <div id="xrayView" class="xray-wrap">
+    <div class="xray-subtabs">
+      <button id="subTrpg" class="subtab-btn active" onclick="setXrayTab('trpg')">🧠 ベイズ役割覚醒 ＆ 4エンド創発力学</button>
+      <button id="subBrain" class="subtab-btn" onclick="setXrayTab('brain')">🔬 元のフル内部脳ダッシュボード（VAE / 皮質96変数 / CB5T / 768d RAG / 因果グラフ）</button>
+      <button id="subSpot" class="subtab-btn" onclick="setXrayTab('spot')">🐕 4足ボディ 3D空間予測誤差（Spatial-VFE）</button>
+    </div>
+
+    <div id="xrayTrpgPane" class="xray-grid">
+      <div class="xray-card">
+        <h3 style="margin:0 0 12px;font-size:14px;color:#c4b5fd;">🧠 離散 Active Inference：役割カード事後信念 Q(role)</h3>
+        <div style="margin-bottom:9px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;"><span>🛡️ 護衛機（初期カード P₀=86%）</span><strong id="pGuard">86%</strong></div><div class="bar-bg"><div id="bGuard" class="bar-fill" style="width:86%;background:#3b82f6;"></div></div></div>
+        <div style="margin-bottom:9px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;"><span>🚨 使い捨てのおとり個体（裏A）</span><strong id="pDecoy">9%</strong></div><div class="bar-bg"><div id="bDecoy" class="bar-fill" style="width:9%;background:#ef4444;"></div></div></div>
+        <div style="margin-bottom:9px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;"><span>🌌 方舟の記録継承個体（裏B）</span><strong id="pArk">5%</strong></div><div class="bar-bg"><div id="bArk" class="bar-fill" style="width:5%;background:#a78bfa;"></div></div></div>
+        <div class="metric-grid">
+          <div class="metric-box"><div class="k">情報利得 KL(Q || P₀)</div><div class="v" id="mKL">0.000</div></div>
+          <div class="metric-box"><div class="k">変分サプライズ</div><div class="v" id="mSurprise">0.000</div></div>
+          <div class="metric-box"><div class="k">迷いエントロピー</div><div class="v" id="mEntropy">24.0%</div></div>
+          <div class="metric-box"><div class="k">CB5T 開放性 O</div><div class="v" id="mOpenness">0.550</div></div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;">🔎 観測手がかり履歴</div>
+        <div id="clueList" style="max-height:190px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="xray-card">
+        <h3 style="margin:0 0 12px;font-size:14px;color:#c4b5fd;">⚡ エンディングを決定する連続力学（フラグ分岐ゼロ）</h3>
+        <div class="metric-grid">
+          <div class="metric-box"><div class="k">絆の残留引力 F_stay</div><div class="v" id="sFStay" style="color:#38bdf8;">0.000</div></div>
+          <div class="metric-box"><div class="k">生存充電引力 F_charge</div><div class="v" id="sFCharge" style="color:#f59e0b;">0.000</div></div>
+          <div class="metric-box"><div class="k">ToM 信頼 / 警戒</div><div class="v" id="sTom">42% / 25%</div></div>
+          <div class="metric-box"><div class="k">暗闇 空間ズレ発見壁</div><div class="v" id="sWalls">0 cells</div></div>
+        </div>
+        <div class="metric-box" style="margin-top:10px;">
+          <div class="k">v22/v23 皮質メタ決定 / 関係スタイル</div>
+          <div class="v" id="sDecision" style="font-size:14px;color:#6ee7b7;">stay_normal</div>
+          <div id="sRelStyle" style="font-size:12px;color:var(--muted);margin-top:3px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="xrayBrainPane" style="display:none;">
+      <iframe id="brainIframe" class="live-iframe" title="Original Full Brain Dashboard"></iframe>
+    </div>
+    <div id="xraySpotPane" style="display:none;">
+      <iframe id="spotIframe" class="live-iframe" title="Spot 3D Spatial-VFE View"></iframe>
+    </div>
+  </div>
+
+  <script>
+    let busy = false;
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+    function pct(v) { return (Number(v || 0) * 100).toFixed(1) + "%"; }
+    function setView(mode) {
+      document.getElementById("gameView").style.display = mode === "game" ? "flex" : "none";
+      document.getElementById("xrayView").style.display = mode === "xray" ? "flex" : "none";
+      document.getElementById("tabGame").classList.toggle("active", mode === "game");
+      document.getElementById("tabXray").classList.toggle("active", mode === "xray");
+    }
+    function setXrayTab(tab) {
+      document.getElementById("xrayTrpgPane").style.display = tab === "trpg" ? "grid" : "none";
+      document.getElementById("xrayBrainPane").style.display = tab === "brain" ? "block" : "none";
+      document.getElementById("xraySpotPane").style.display = tab === "spot" ? "block" : "none";
+      document.getElementById("subTrpg").classList.toggle("active", tab === "trpg");
+      document.getElementById("subBrain").classList.toggle("active", tab === "brain");
+      document.getElementById("subSpot").classList.toggle("active", tab === "spot");
+      if (tab === "brain" && !document.getElementById("brainIframe").src) document.getElementById("brainIframe").src = "/";
+      if (tab === "spot" && !document.getElementById("spotIframe").src) document.getElementById("spotIframe").src = "/spot";
+    }
+
+    function renderState(st) {
+      if (!st) return;
+      const rc = st.role_card || {};
+      const post = rc.posterior || {};
+      const ms = st.meu_status || {};
+      const tr = Number(ms.trust || 0.42);
+      const ca = Number(ms.caution || 0.25);
+
+      document.getElementById("sceneStep").textContent = st.ended ? "FINALE" : `Scene ${st.scene_index} / ${st.total_scenes}`;
+      const strip = document.getElementById("heroStrip");
+      const eyeL = document.getElementById("eyeL");
+      const eyeR = document.getElementById("eyeR");
+      const mouth = document.getElementById("mouthP");
+
+      if (rc.role_awakened) {
+        const isArk = rc.top_role === "ark_observer";
+        strip.className = "hero-strip " + (isArk ? "ark" : "awakened");
+        eyeL.setAttribute("fill", isArk ? "#c084fc" : "#f87171");
+        eyeR.setAttribute("fill", isArk ? "#c084fc" : "#f87171");
+        mouth.setAttribute("d", "M 80 108 Q 90 102 100 108");
+        document.getElementById("gMoodTag").textContent = isArk ? "🌌 真実に覚醒！" : "⚡ 嘘に気づいた！";
+        document.getElementById("gCardIcon").textContent = "⚡";
+        document.getElementById("gCardTitle").textContent = rc.top_role_jp;
+      } else {
+        strip.className = "hero-strip";
+        eyeL.setAttribute("fill", "#38bdf8");
+        eyeR.setAttribute("fill", "#38bdf8");
+        mouth.setAttribute("d", "M 80 105 Q 90 112 100 105");
+        document.getElementById("gMoodTag").textContent = ca >= 0.45 ? "👀 警戒中" : "✨ 同行中";
+        document.getElementById("gCardIcon").textContent = "🃏";
+        document.getElementById("gCardTitle").textContent = "人類調査隊の護衛機";
+      }
+
+      document.getElementById("gBat").textContent = `${Number(ms.battery || 0).toFixed(0)}%`;
+      document.getElementById("gBond").textContent = ca >= 0.45 ? "警戒" : (tr >= 0.60 ? "強い絆" : "様子見");
+
+      const box = document.getElementById("storyBox");
+      box.innerHTML = (st.story_log || []).map(m => {
+        const awkCls = (m.role === "Meu" && rc.role_awakened) ? " awk" : "";
+        const lbl = m.role === "GM" ? "📜 GM" : (m.role === "Player" ? "🧑 あなた" : "🐾 Meu");
+        return `<div class="msg ${esc(m.role)}${awkCls}"><span class="spk">${lbl}</span>${esc(m.text)}</div>`;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+
+      const endBox = document.getElementById("endingBox");
+      const chBox = document.getElementById("choicesBox");
+      const freeArea = document.getElementById("freeArea");
+      if (st.ended && st.ending) {
+        endBox.style.display = "block";
+        document.getElementById("endTitle").textContent = `${st.ending.code} — ${st.ending.title}`;
+        document.getElementById("endSummary").textContent = st.ending.summary;
+        chBox.innerHTML = "";
+        freeArea.style.display = "none";
+      } else {
+        endBox.style.display = "none";
+        freeArea.style.display = "flex";
+        chBox.innerHTML = "";
+        (st.choices || []).forEach(c => {
+          const b = document.createElement("button");
+          b.className = "choice-btn";
+          b.disabled = busy;
+          b.textContent = c.label;
+          b.addEventListener("click", () => pickChoice(c.id));
+          chBox.appendChild(b);
+        });
+      }
+
+      // X-Ray Metrics
+      document.getElementById("pGuard").textContent = pct(post.guard_unit);
+      document.getElementById("bGuard").style.width = pct(post.guard_unit);
+      document.getElementById("pDecoy").textContent = pct(post.decoy_sacrifice);
+      document.getElementById("bDecoy").style.width = pct(post.decoy_sacrifice);
+      document.getElementById("pArk").textContent = pct(post.ark_observer);
+      document.getElementById("bArk").style.width = pct(post.ark_observer);
+      document.getElementById("mKL").textContent = Number(rc.kl_from_prior || 0).toFixed(3);
+      document.getElementById("mSurprise").textContent = Number(rc.last_surprise || 0).toFixed(3);
+      document.getElementById("mEntropy").textContent = Number(rc.role_entropy_pct || 0).toFixed(1) + "%";
+      document.getElementById("mOpenness").textContent = Number(ms.openness_O || 0.55).toFixed(3);
+      document.getElementById("sFStay").textContent = Number(ms.f_stay || 0).toFixed(3);
+      document.getElementById("sFCharge").textContent = Number(ms.f_charge || 0).toFixed(3);
+      document.getElementById("sTom").textContent = `${Math.round(tr*100)}% / ${Math.round(ca*100)}%`;
+      document.getElementById("sWalls").textContent = `${ms.discovered_walls || 0} cells`;
+      document.getElementById("sDecision").textContent = ms.hier_decision || "stay_normal";
+      document.getElementById("sRelStyle").textContent = ms.relation_style || "";
+      const clues = rc.clue_log || [];
+      document.getElementById("clueList").innerHTML = clues.length
+        ? clues.map(c => `<div class="clue-item ${c.just_awakened ? 'awk' : ''}"><strong>#${c.step} [Surprise ${Number(c.surprise).toFixed(2)}]</strong> ${c.just_awakened ? '🔥【覚醒】' : ''}<br/>${esc(c.description)}</div>`).join("")
+        : `<div class="clue-item">まだ矛盾手がかりはありません。</div>`;
+    }
+
+    function setBusy(f) {
+      busy = f;
+      document.querySelectorAll(".choice-btn").forEach(b => b.disabled = f);
+      document.getElementById("sendFreeBtn").disabled = f;
+    }
+    async function loadState() { renderState(await (await fetch("/api/v1/trpg_state")).json()); }
+    async function pickChoice(id) {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const r = await fetch("/api/v1/trpg_choose", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({choice_id: id, use_llm: false})
+        });
+        renderState(await r.json());
+      } finally { setBusy(false); }
+    }
+    async function sendFreeText() {
+      if (busy) return;
+      const inp = document.getElementById("freeTextInput");
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = "";
+      setBusy(true);
+      try {
+        const r = await fetch("/api/v1/trpg_choose", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({choice_id: "", free_text: txt, use_llm: false})
+        });
+        renderState(await r.json());
+      } finally { setBusy(false); }
+    }
+    async function resetSession() {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const r = await fetch("/api/v1/trpg_reset", { method: "POST", headers: {"Content-Type": "application/json"}, body: "{}" });
+        renderState(await r.json());
+      } finally { setBusy(false); }
+    }
+    loadState();
+  </script>
+</body>
+</html>

@@ -31,13 +31,15 @@ from organism_bridge_v21 import (
     handle_touch,
 )
 from spot_quadruped_sim_v24 import SpotQuadrupedPeripheralV24
+from trpg_role_inference_v24 import TRPGSessionV24
+from universal_trpg_player_v25 import PRESET_TEMPLATES, UniversalTRPGPlayerV25
 
 
 BASE_DIR = Path(__file__).resolve().parent
-MEM_DIR = BASE_DIR / "memories_v24"
+MEM_DIR = BASE_DIR / "memories_v24_trpg"
 MEM_DIR.mkdir(exist_ok=True)
 HOST = "127.0.0.1"
-PORT = 8788
+PORT = 8789
 API_CALL_TIMESTAMPS: list[float] = []
 
 
@@ -200,6 +202,8 @@ class SimStateV5:
             get_neural_gates()._ensure_ready()
         except Exception:
             pass
+        self.trpg = TRPGSessionV24(self)
+        self.player = UniversalTRPGPlayerV25(self)
         self._refresh_snapshot_cache()
         threading.Thread(target=self._autonomous_life_loop, daemon=True).start()
 
@@ -444,6 +448,7 @@ class SimStateV5:
             "cb5t": ag.get_cb5t_state(),
             "hierarchical_meta": ag.hierarchical_meta,
             "cortical_core": ag.cortical_core.last_telemetry,
+            "role_card": ag.role_card.snapshot(),
             "battery": ag.battery,
             "charge_count": ag.charge_count,
             "active_speaker": ag.active_speaker,
@@ -543,6 +548,46 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(html)))
             self.end_headers()
             self.wfile.write(html)
+        elif self.path == "/player" or self.path.startswith("/player/"):
+            p_file = BASE_DIR / "clients" / "trpg_player_ui.html"
+            if p_file.exists():
+                html = p_file.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html)))
+                self.end_headers()
+                self.wfile.write(html)
+            else:
+                self.send_error(404)
+        elif self.path == "/api/v1/player_state":
+            if SIM.lock.acquire(blocking=False):
+                try:
+                    st = SIM.player.state()
+                finally:
+                    SIM.lock.release()
+                self._send_json(st)
+            else:
+                self._send_json(SIM.player.state())
+        elif self.path == "/trpg" or self.path.startswith("/trpg/"):
+            trpg_file = BASE_DIR / "clients" / "trpg_ui.html"
+            if trpg_file.exists():
+                html = trpg_file.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html)))
+                self.end_headers()
+                self.wfile.write(html)
+            else:
+                self.send_error(404)
+        elif self.path == "/api/v1/trpg_state":
+            if SIM.lock.acquire(blocking=False):
+                try:
+                    st = SIM.trpg.state()
+                finally:
+                    SIM.lock.release()
+                self._send_json(st)
+            else:
+                self._send_json(SIM.trpg.state())
         elif self.path == "/spot" or self.path.startswith("/spot/"):
             spot_file = BASE_DIR / "clients" / "spot_quadruped_ui.html"
             if spot_file.exists():
@@ -911,6 +956,68 @@ class Handler(BaseHTTPRequestHandler):
                 res = handle_sleep(SIM)
                 self._send_json(res)
 
+            elif self.path == "/api/v1/player_load_ho":
+                preset_key = str(data.get("preset", "") or "").strip()
+                keep_mem = bool(data.get("keep_persistent_memories", True))
+                if preset_key and preset_key in PRESET_TEMPLATES:
+                    cfg = dict(PRESET_TEMPLATES[preset_key])
+                else:
+                    cfg = data
+                res = SIM.player.load_handout(cfg, keep_persistent_memories=keep_mem)
+                self._send_json(res)
+
+            elif self.path == "/api/v1/player_ingest":
+                raw_txt = str(data.get("raw_text", "") or "")
+                def_role = str(data.get("default_role", "auto") or "auto")
+                spk = str(data.get("speaker_name", "相棒PL") or "相棒PL")
+                use_llm = bool(data.get("use_llm", False))
+                auto_roll = bool(data.get("auto_roll", False))
+                res = SIM.player.ingest_table_log(
+                    raw_txt,
+                    default_role=def_role,
+                    speaker_name=spk,
+                    use_llm=use_llm,
+                    auto_roll=auto_roll,
+                    lock_held=True,
+                )
+                SIM.save_all()
+                self._send_json(res)
+
+            elif self.path == "/api/v1/player_recover":
+                res = SIM.player.rest_and_recover()
+                SIM.save_all()
+                self._send_json(res)
+
+            elif self.path == "/api/v1/player_roll":
+                cmd = data.get("command")
+                san_fail = int(data.get("san_loss_fail", 3))
+                res = SIM.player.roll_bcdice(command=cmd, san_loss_fail=san_fail)
+                SIM.save_all()
+                self._send_json(res)
+
+            elif self.path == "/api/v1/trpg_choose":
+                res = SIM.trpg.choose(
+                    choice_id=str(data.get("choice_id", "") or ""),
+                    free_text=data.get("free_text"),
+                    use_llm=bool(data.get("use_llm", False)),
+                    lock_held=True,
+                )
+                self._send_json(res)
+
+            elif self.path == "/api/v1/trpg_reset":
+                res = SIM.trpg.reset_session()
+                self._send_json(res)
+
+            elif self.path == "/api/v1/role_clue":
+                ag = SIM._get_agent()
+                clue_id = str(data.get("clue_id", "") or "").strip()
+                free_txt = str(data.get("free_text", "") or "").strip()
+                if not clue_id and free_txt:
+                    clue_id = ag.role_card.infer_clue_from_free_text(free_txt) or "normal_patrol_log"
+                openness_O = float(ag.get_cb5t_state()["traits"]["O"])
+                snap = ag.role_card.observe_clue(clue_id or "normal_patrol_log", openness_O=openness_O, agent=ag)
+                self._send_json({"ok": True, "role_card": snap, "state": build_embodiment_state(SIM)})
+
             elif self.path == "/api/v1/chat":
                 res = handle_chat_locked(
                     SIM,
@@ -924,7 +1031,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Meu v24 Spot Quadruped + Cortical FEP Core UI running at http://{HOST}:{PORT}/ (Spot 3D: http://{HOST}:{PORT}/spot)")
+    print(f"Meu TRPG Player Studio: http://{HOST}:{PORT}/player | 5-Scene Demo: http://{HOST}:{PORT}/trpg | Spot 3D: http://{HOST}:{PORT}/spot")
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     srv.daemon_threads = True
     srv.serve_forever()

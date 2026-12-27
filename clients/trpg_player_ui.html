@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meu TRPG Player — AI探索者と遊ぶTRPG</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2b;
+      --surface-2: #1a2338;
+      --border: #273454;
+      --text: #f1f5ff;
+      --muted: #93a3c7;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #18223d 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    /* Minimal Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      background: rgba(11, 15, 25, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(8px);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-left { display: flex; align-items: center; gap: 12px; }
+    .brand-left h1 { font-size: 16.5px; margin: 0; font-weight: 700; }
+    .mode-switch {
+      display: inline-flex;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: #2563eb; color: #fff; }
+    .mode-btn.xray.active { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; }
+    .top-right { display: flex; gap: 8px; align-items: center; }
+    .btn, .nav-a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    .btn:hover, .nav-a:hover { border-color: var(--cyan); }
+    .btn-primary { background: #2563eb; border-color: #3b82f6; }
+    .btn-emerald { background: #059669; border-color: #10b981; }
+
+    /* ================= ULTRA-SIMPLE GAME STAGE (Single Centered Column) ================= */
+    .game-wrap {
+      max-width: 820px;
+      margin: 18px auto 32px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    /* Compact Partner Status Header */
+    .hero-strip {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      flex-wrap: wrap;
+    }
+    .hero-strip.awakened {
+      border-color: var(--crimson);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.25);
+    }
+    .avatar-mini {
+      width: 78px;
+      height: 70px;
+      border-radius: 14px;
+      background: radial-gradient(circle, #21325a 0%, #0b101e 85%);
+      border: 2px solid #364c7d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .hero-strip.awakened .avatar-mini { border-color: var(--crimson); background: radial-gradient(circle, #4c1328 0%, #140c1f 85%); }
+    .hero-info { flex: 1; min-width: 210px; }
+    .hero-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hero-name { font-size: 16px; font-weight: 700; }
+    .mood-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+    .hero-strip.awakened .mood-tag { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .role-pill {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .role-pill strong { color: var(--text); }
+    .mini-stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .stat-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+
+    /* Calm, Spacious Story Box */
+    .story-box {
+      background: #0d1220;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      height: 410px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .msg {
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+    .msg.gm { background: rgba(148, 163, 184, 0.10); border-left: 4px solid #94a3b8; color: #e2e8f0; }
+    .msg.pl { background: rgba(56, 189, 248, 0.14); border-left: 4px solid var(--cyan); align-self: flex-end; max-width: 88%; }
+    .msg.meu { background: rgba(16, 185, 129, 0.14); border-left: 4px solid var(--emerald); }
+    .msg.dice { background: rgba(167, 139, 250, 0.15); border-left: 4px solid var(--violet); font-family: Consolas, monospace; font-size: 13px; }
+    .msg.system { background: rgba(245, 158, 11, 0.11); border-left: 4px solid var(--amber); font-size: 12.5px; color: #fde68a; }
+    .spk { display: block; font-size: 11.5px; font-weight: 700; opacity: 0.8; margin-bottom: 3px; }
+
+    /* Zero-Stress Bottom Controls */
+    .play-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .quick-action-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .rec-dice-btn {
+      background: linear-gradient(135deg, #5b21b6, #7c3aed);
+      border: 1px solid #c4b5fd;
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .rec-dice-btn:hover { filter: brightness(1.1); }
+    .input-row { display: flex; gap: 8px; }
+    .input-row input {
+      flex: 1;
+      background: #0a0f1c;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .input-row button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .input-row button:disabled { opacity: 0.5; }
+    .madness-bar {
+      display: none;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--crimson);
+      border-radius: 11px;
+      padding: 10px 14px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #fecaca;
+    }
+
+    /* ================= DEEP INTERNAL MECHANICS VIEW (Complex Full X-Ray!) ================= */
+    .xray-wrap {
+      max-width: 1440px;
+      margin: 16px auto 28px;
+      padding: 0 18px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .xray-subtabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .subtab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .subtab-btn.active {
+      background: #4c1d95;
+      border-color: #a78bfa;
+      color: #fff;
+    }
+    .xray-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 980px) { .xray-grid { grid-template-columns: 1fr; } }
+    .xray-card {
+      background: var(--surface);
+      border: 1px solid #4c1d95;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .xray-card h3 { margin: 0 0 12px; font-size: 14px; color: #c4b5fd; }
+    .bar-bg { height: 9px; background: #090d16; border-radius: 999px; overflow: hidden; border: 1px solid #233050; }
+    .bar-fill { height: 100%; transition: width 0.3s; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 12px; }
+    .metric-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+    .metric-box .k { font-size: 11px; color: var(--muted); }
+    .metric-box .v { font-size: 15.5px; font-weight: 700; margin-top: 2px; }
+    .live-iframe {
+      width: 100%;
+      height: 78vh;
+      border: 1px solid #4c1d95;
+      border-radius: 14px;
+      background: #0a0d16;
+    }
+
+    /* Drawer / Modal for Setup & CCFOLIA & Skills */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 16px;
+    }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 620px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    label.fld { display: block; font-size: 12px; color: var(--muted); margin: 9px 0 4px; }
+    .modal-card input[type="text"], .modal-card textarea, .modal-card select {
+      width: 100%; background: #0a0f1c; border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #065f46; border: 1px solid #10b981;
+      color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; display: none; z-index: 120;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand-left">
+      <h1>🎭 Meu TRPG</h1>
+      <div class="mode-switch">
+        <button id="tabGame" class="mode-btn active" onclick="setView('game')">🎮 ゲーム</button>
+        <button id="tabXray" class="mode-btn xray" onclick="setView('xray')">🔬 内部の仕組み（フル解析）</button>
+      </div>
+    </div>
+    <div class="top-right">
+      <button class="btn" onclick="openModal('menuModal')">⚙ シナリオ・設定</button>
+      <a class="nav-a" href="/trpg">🎲 5シーン体験版</a>
+    </div>
+  </div>
+
+  <!-- ===================== 1. ULTRA-SIMPLE GAME VIEW ===================== -->
+  <div id="gameView" class="game-wrap">
+    <div id="heroStrip" class="hero-strip">
+      <div class="avatar-mini">
+        <svg viewBox="0 0 180 155" width="66" height="58">
+          <polygon points="44,54 32,16 68,38" fill="#1e293b" stroke="#60a5fa" stroke-width="3" />
+          <polygon points="136,54 148,16 112,38" fill="#1e293b" stroke="#60a5fa" stroke-width="3" />
+          <ellipse cx="90" cy="86" rx="52" ry="45" fill="#1e293b" stroke="#93c5fd" stroke-width="3" />
+          <ellipse cx="90" cy="90" rx="40" ry="30" fill="#0b1222" />
+          <ellipse cx="72" cy="86" rx="8" ry="9.5" fill="#38bdf8" id="eyeL" />
+          <ellipse cx="108" cy="86" rx="8" ry="9.5" fill="#38bdf8" id="eyeR" />
+          <path id="mouthPath" d="M 80 105 Q 90 112 100 105" stroke="#7dd3fc" stroke-width="3" fill="none" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="hero-info">
+        <div class="hero-top">
+          <span class="hero-name" id="gPcName">Meu</span>
+          <span class="mood-tag" id="gMoodTag">✨ 探索中</span>
+        </div>
+        <div class="role-pill">
+          <span id="gRoleIcon">🃏</span>
+          <strong id="gRoleTitle">配布HO</strong>
+        </div>
+      </div>
+      <div class="mini-stats">
+        <div class="stat-chip">💚 SAN <span id="gSan">62</span></div>
+        <div class="stat-chip">🤝 <span id="gBond">様子見</span></div>
+      </div>
+    </div>
+
+    <div id="madnessBar" class="madness-bar">
+      <span id="madnessText">⚠️ 一時的狂気</span>
+      <button class="btn btn-emerald" onclick="recoverRest()">🧘 落ち着かせる</button>
+    </div>
+
+    <div id="storyBox" class="story-box"></div>
+
+    <div class="play-bar">
+      <div class="quick-action-row">
+        <button id="recDiceBtn" class="rec-dice-btn" onclick="rollRecommended()">🎲 目星を振る</button>
+        <button class="btn" onclick="openModal('skillsModal')">🎲 他の技能</button>
+        <button class="btn" onclick="quickSampleClue()">💡 イベント例</button>
+        <button class="btn" onclick="copyLastReply()">📋 返答コピー</button>
+        <span id="busyHint" style="font-size:12px;color:#fbbf24;margin-left:auto;"></span>
+      </div>
+      <div class="input-row">
+        <input id="logInput" type="text" placeholder="GMの描写やあなたのセリフを入力（Enterで送信・ココフォリアログ貼付OK）" onkeydown="if(event.key==='Enter') sendTableLog()" />
+        <button id="sendBtn" onclick="sendTableLog()">送信</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 2. FULL COMPLEX INTERNAL MECHANICS VIEW ===================== -->
+  <div id="xrayView" class="xray-wrap">
+    <div class="xray-subtabs">
+      <button id="subTrpg" class="subtab-btn active" onclick="setXrayTab('trpg')">🧠 TRPG ベイズ覚醒・階層FEP・ToM 解析</button>
+      <button id="subBrain" class="subtab-btn" onclick="setXrayTab('brain')">🔬 元のフル内部脳ダッシュボード（VAE / 皮質96変数 / CB5T / 768d RAG / 因果グラフ）</button>
+      <button id="subSpot" class="subtab-btn" onclick="setXrayTab('spot')">🐕 4足ボディ 3D空間予測誤差（Spatial-VFE）</button>
+    </div>
+
+    <!-- Subtab A: TRPG Bayesian & Hierarchical Mechanics -->
+    <div id="xrayTrpgPane" class="xray-grid">
+      <div class="xray-card">
+        <h3>🧠 離散 Active Inference：768d ハンドアウト事後分布 Q(h)</h3>
+        <div style="font-size:11.5px;color:#38bdf8;margin-bottom:10px;" id="xEmbed"></div>
+        <div id="xProbBars"></div>
+        <div class="metric-grid">
+          <div class="metric-box"><div class="k">情報利得 KL(Q || P₀)</div><div class="v" id="xKL">0.000</div></div>
+          <div class="metric-box"><div class="k">変分サプライズ -ln Z</div><div class="v" id="xSurprise">0.000</div></div>
+          <div class="metric-box"><div class="k">CB5T 開放性 O（精度 γ）</div><div class="v" id="xOpenness">0.550</div></div>
+          <div class="metric-box"><div class="k">相転移（HO覚醒）</div><div class="v" id="xAwk">未覚醒</div></div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:var(--muted);line-height:1.6;background:var(--surface-2);padding:10px;border-radius:9px;">
+          <strong>数理モデル：</strong> 配布HOを事前信念 <code>P₀=0.84</code> として 768d 空間に埋め込み、各観測 <code>o_t</code> の裏仮説コントラストから <code>Q_t(h) ∝ Q_{t-1}(h) L(o_t|h)^γ(O)</code> を逐次更新。<code>Q(HO通り) &lt; 0.45</code> または <code>KL &gt; 0.65</code> で自己認識が相転移します。
+        </div>
+      </div>
+
+      <div class="xray-card">
+        <h3>⚡ 連続 FEP・v22/v23 皮質競合・多人数 ToM・BCDice 連動</h3>
+        <div class="metric-grid">
+          <div class="metric-box"><div class="k">上位メタ層 絆引力 F_stay</div><div class="v" id="xFStay" style="color:#38bdf8;">0.000</div></div>
+          <div class="metric-box"><div class="k">下位生存層 充電引力 F_charge</div><div class="v" id="xFCharge" style="color:#f59e0b;">0.000</div></div>
+          <div class="metric-box"><div class="k">ToM 信頼 / 警戒</div><div class="v" id="xTom">0.42 / 0.25</div></div>
+          <div class="metric-box"><div class="k">内部葛藤 Conflict / エピソード記憶</div><div class="v" id="xConf">0.0 / 0件</div></div>
+        </div>
+        <div class="metric-box" style="margin-top:10px;">
+          <div class="k">皮質メタ決定 ＆ 恐怖連動実効 SAN</div>
+          <div class="v" id="xDec" style="font-size:13.5px;color:#6ee7b7;">stay_normal</div>
+          <div id="xSanDetail" style="font-size:12px;color:var(--muted);margin-top:3px;"></div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;">🎲 BCDice ロール履歴</div>
+        <div id="xRollLog" style="max-height:185px;overflow-y:auto;font-family:Consolas,monospace;font-size:12px;background:#090d16;padding:10px;border-radius:9px;border:1px solid var(--border);"></div>
+      </div>
+    </div>
+
+    <!-- Subtab B: Original Full Brain Dashboard (/) -->
+    <div id="xrayBrainPane" style="display:none;">
+      <iframe id="brainIframe" class="live-iframe" title="Original Full Brain Dashboard"></iframe>
+    </div>
+
+    <!-- Subtab C: 3D Spot Spatial-VFE View (/spot) -->
+    <div id="xraySpotPane" style="display:none;">
+      <iframe id="spotIframe" class="live-iframe" title="Spot 3D Spatial-VFE View"></iframe>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL 1: SCENARIO / CCFOLIA / SETTINGS ===================== -->
+  <div id="menuModal" class="modal-bg" onclick="if(event.target===this) closeModal('menuModal')">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">⚙ シナリオ変更・ココフォリア連携・設定</h3>
+        <button class="btn" onclick="closeModal('menuModal')">✕</button>
+      </div>
+
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="btn btn-emerald" onclick="copyCcfoliaCharacter()">📋 ココフォリア用「駒」をコピー (Ctrl+V配置)</button>
+        <button class="btn" onclick="loadPreset('coc6_school')">📘 CoC6 旧校舎</button>
+        <button class="btn" onclick="loadPreset('shinobigami_escort')">🥷 シノビガミ</button>
+        <button class="btn" onclick="loadPreset('madamis_mansion')">🍷 洋館マダミス</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div>
+          <label class="fld">TRPGシステム</label>
+          <select id="inSystem">
+            <option value="CoC6">クトゥルフ6版 (CCB&lt;=N)</option>
+            <option value="CoC7">クトゥルフ7版 (CC&lt;=N)</option>
+            <option value="Shinobigami">シノビガミ (2D6&gt;=N)</option>
+            <option value="Madamis">マダミス/汎用 (CCB&lt;=N)</option>
+          </select>
+        </div>
+        <div>
+          <label class="fld">探索者名</label>
+          <input type="text" id="inPcName" value="Meu" />
+        </div>
+      </div>
+      <label class="fld">シナリオ名</label>
+      <input type="text" id="inScenario" />
+      <label class="fld">配布ハンドアウト（HO）見出し</label>
+      <input type="text" id="inHoTitle" />
+      <label class="fld">Meu に渡す HO 本文</label>
+      <textarea id="inHoText" rows="3"></textarea>
+      <label class="fld">技能値（`技能:数値` カンマ区切り）</label>
+      <input type="text" id="inSkills" />
+      <label class="fld">（任意）固有の裏仮説（空欄のままで自動検知）</label>
+      <input type="text" id="inCustomHyp" placeholder="空欄OK" />
+
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted);">
+        <label style="cursor:pointer;"><input type="checkbox" id="keepMemChk" checked /> 継続探索者として前回の絆・記憶を引き継ぐ</label>
+        <label style="cursor:pointer;"><input type="checkbox" id="autoRollChk" /> 返答と同時に自動でおすすめダイスを振る</label>
+        <label style="cursor:pointer;"><input type="checkbox" id="useLlmChk" /> ローカル Ollama LLM で発話する（起動時のみ）</label>
+      </div>
+      <div style="margin-top:14px;text-align:right;">
+        <button class="btn btn-primary" onclick="applyCustomHO()">🚀 この内容で開始する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL 2: OTHER SKILLS & SAN CHECK ===================== -->
+  <div id="skillsModal" class="modal-bg" onclick="if(event.target===this) closeModal('skillsModal')">
+    <div class="modal-card" style="max-width:460px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:15.5px;">🎲 技能判定 ＆ SANチェック</h3>
+        <button class="btn" onclick="closeModal('skillsModal')">✕</button>
+      </div>
+      <div id="skillListBox" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
+      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" style="color:#fca5a5;border-color:#7f1d1d;" onclick="rollSanCheck(3); closeModal('skillsModal');">💀 SANチェック (-3)</button>
+        <button class="btn" style="color:#fca5a5;border-color:#7f1d1d;" onclick="rollSanCheck(6); closeModal('skillsModal');">😱 重度SAN (-6/発狂)</button>
+        <button class="btn btn-emerald" onclick="recoverRest(); closeModal('skillsModal');">🧘 休憩・回復</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let latestState = null;
+    let recCmd = "CCB<=75 【目星】";
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+    function pct(v) { return (Number(v || 0) * 100).toFixed(1) + "%"; }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2500);
+    }
+    function openModal(id) { document.getElementById(id).style.display = "flex"; }
+    function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+    function setView(mode) {
+      document.getElementById("gameView").style.display = mode === "game" ? "flex" : "none";
+      document.getElementById("xrayView").style.display = mode === "xray" ? "flex" : "none";
+      document.getElementById("tabGame").classList.toggle("active", mode === "game");
+      document.getElementById("tabXray").classList.toggle("active", mode === "xray");
+    }
+
+    function setXrayTab(tab) {
+      document.getElementById("xrayTrpgPane").style.display = tab === "trpg" ? "grid" : "none";
+      document.getElementById("xrayBrainPane").style.display = tab === "brain" ? "block" : "none";
+      document.getElementById("xraySpotPane").style.display = tab === "spot" ? "block" : "none";
+      document.getElementById("subTrpg").classList.toggle("active", tab === "trpg");
+      document.getElementById("subBrain").classList.toggle("active", tab === "brain");
+      document.getElementById("subSpot").classList.toggle("active", tab === "spot");
+      if (tab === "brain") {
+        const f = document.getElementById("brainIframe");
+        if (!f.src) f.src = "/";
+      } else if (tab === "spot") {
+        const f = document.getElementById("spotIframe");
+        if (!f.src) f.src = "/spot";
+      }
+    }
+
+    function syncForm(st) {
+      document.getElementById("inSystem").value = st.system || "CoC6";
+      document.getElementById("inPcName").value = st.pc_name || "Meu";
+      document.getElementById("inScenario").value = st.scenario_title || "";
+      document.getElementById("inHoTitle").value = st.ho_title || "";
+      document.getElementById("inHoText").value = st.ho_text || "";
+      document.getElementById("inCustomHyp").value = st.custom_hypotheses_text || "";
+      const skStr = Object.entries(st.skills || {}).map(([k, v]) => `${k}:${v}`).join(", ");
+      if (skStr) document.getElementById("inSkills").value = skStr;
+    }
+
+    function render(st, sync = false) {
+      if (!st) return;
+      latestState = st;
+      if (sync) syncForm(st);
+
+      const bel = st.belief || {};
+      const pe = st.persistent_explorer || {};
+      const stats = st.stats || {};
+      const tr = Number(pe.trust || 0.42);
+      const ca = Number(pe.caution || 0.25);
+
+      // Simple Game Header
+      const strip = document.getElementById("heroStrip");
+      strip.className = "hero-strip" + (bel.ho_awakened ? " awakened" : "");
+      document.getElementById("gPcName").textContent = st.pc_name || "Meu";
+      const eyeL = document.getElementById("eyeL");
+      const eyeR = document.getElementById("eyeR");
+      const mouth = document.getElementById("mouthPath");
+
+      if (st.madness_state) {
+        eyeL.setAttribute("fill", "#c084fc"); eyeR.setAttribute("fill", "#c084fc");
+        mouth.setAttribute("d", "M 78 109 Q 84 103 90 109 Q 96 103 102 109");
+        document.getElementById("gMoodTag").textContent = "🌀 動揺・狂気";
+      } else if (bel.ho_awakened) {
+        eyeL.setAttribute("fill", "#f87171"); eyeR.setAttribute("fill", "#f87171");
+        mouth.setAttribute("d", "M 80 108 Q 90 102 100 108");
+        document.getElementById("gMoodTag").textContent = "⚡ 嘘に気づいた！";
+      } else if (ca >= 0.45) {
+        eyeL.setAttribute("fill", "#fbbf24"); eyeR.setAttribute("fill", "#fbbf24");
+        mouth.setAttribute("d", "M 80 107 L 100 107");
+        document.getElementById("gMoodTag").textContent = "👀 警戒中";
+      } else {
+        eyeL.setAttribute("fill", tr >= 0.55 ? "#34d399" : "#38bdf8");
+        eyeR.setAttribute("fill", tr >= 0.55 ? "#34d399" : "#38bdf8");
+        mouth.setAttribute("d", "M 80 105 Q 90 112 100 105");
+        document.getElementById("gMoodTag").textContent = tr >= 0.55 ? "💚 信頼中" : "✨ 探索中";
+      }
+
+      document.getElementById("gRoleIcon").textContent = bel.ho_awakened ? "⚡" : "🃏";
+      document.getElementById("gRoleTitle").textContent = bel.ho_awakened ? (bel.top_hypothesis_jp || "真相に覚醒") : (st.ho_title || "配布HO");
+      document.getElementById("gSan").textContent = `${stats.effective_SAN ?? 60}`;
+      document.getElementById("gBond").textContent = ca >= 0.48 ? "警戒" : (tr >= 0.65 ? "深い絆" : (tr >= 0.50 ? "信頼" : "様子見"));
+
+      const madBar = document.getElementById("madnessBar");
+      if (st.madness_state) {
+        madBar.style.display = "flex";
+        document.getElementById("madnessText").textContent = `⚠️ ${st.madness_state}（判定 -10%）`;
+      } else {
+        madBar.style.display = "none";
+      }
+
+      const box = document.getElementById("storyBox");
+      box.innerHTML = (st.table_log || []).map(m => `
+        <div class="msg ${esc(m.role_type || 'gm')}">
+          <span class="spk">${esc(m.speaker)}</span>${esc(m.text)}
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+
+      const rec = st.recommended_action || {};
+      recCmd = rec.bcdice_command || "CCB<=75 【目星】";
+      document.getElementById("recDiceBtn").textContent = `🎲 ${rec.skill || "目星"}を振る`;
+
+      const skBox = document.getElementById("skillListBox");
+      skBox.innerHTML = "";
+      Object.entries(st.skills || {}).forEach(([sk, val]) => {
+        const cmd = st.system === "CoC7" ? `CC<=${val} 【${sk}】` : (st.system === "Shinobigami" ? `2D6>=${Math.max(4, Math.min(10, Math.round(12 - val/14)))} 【${sk}】` : `CCB<=${val} 【${sk}】`);
+        const b = document.createElement("button");
+        b.className = "btn";
+        b.textContent = `🎲 ${sk} (${val})`;
+        b.addEventListener("click", () => { rollDirect(cmd); closeModal("skillsModal"); });
+        skBox.appendChild(b);
+      });
+
+      // X-Ray View
+      document.getElementById("xEmbed").textContent = `Embedding Backend: ${st.embed_backend || "ready"}`;
+      const labels = bel.labels_jp || {};
+      const post = bel.posterior || {};
+      const cols = ["#3b82f6", "#ef4444", "#f59e0b", "#a78bfa"];
+      document.getElementById("xProbBars").innerHTML = Object.keys(post).map((k, idx) => {
+        const v = Number(post[k] || 0);
+        const col = k === "ho_intact" ? "#3b82f6" : cols[(idx % (cols.length - 1)) + 1];
+        return `<div style="margin-bottom:9px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;"><span>${esc(labels[k]||k)}</span><strong>${pct(v)}</strong></div><div class="bar-bg"><div class="bar-fill" style="width:${pct(v)};background:${col};"></div></div></div>`;
+      }).join("");
+      document.getElementById("xKL").textContent = Number(bel.kl_from_prior || 0).toFixed(4);
+      document.getElementById("xSurprise").textContent = Number(bel.last_surprise || 0).toFixed(4);
+      document.getElementById("xOpenness").textContent = Number(pe.openness_O || 0.55).toFixed(3);
+      document.getElementById("xAwk").textContent = bel.ho_awakened ? `⚡ 覚醒 (Turn ${bel.awakened_turn})` : `未覚醒 (Turn ${bel.turn_count||0})`;
+      document.getElementById("xFStay").textContent = Number(pe.f_stay || 0).toFixed(3);
+      document.getElementById("xFCharge").textContent = Number(pe.f_charge || 0).toFixed(3);
+      document.getElementById("xTom").textContent = `${tr.toFixed(3)} / ${ca.toFixed(3)}`;
+      document.getElementById("xConf").textContent = `${Number(pe.conflict || 0).toFixed(1)} / ${pe.total_episodes || 0}件`;
+      document.getElementById("xDec").textContent = `${pe.hier_decision || "stay_normal"} (${pe.relation_style || ""})`;
+      document.getElementById("xSanDetail").textContent = `基礎SAN=${stats.SAN} / 恐怖=${pe.fear} / 安心=${pe.relief} → 実効SAN=${stats.effective_SAN}`;
+      const rolls = st.roll_history || [];
+      document.getElementById("xRollLog").innerHTML = rolls.length
+        ? rolls.map(r => `<div style="margin-bottom:4px;">${esc(r.command)} → <strong>${esc(r.result_text)}</strong></div>`).join("")
+        : "まだダイス履歴はありません。";
+    }
+
+    async function init() { render(await (await fetch("/api/v1/player_state")).json(), true); }
+    async function loadPreset(key) {
+      const r = await fetch("/api/v1/player_load_ho", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({preset: key, keep_persistent_memories: document.getElementById("keepMemChk").checked})
+      });
+      render(await r.json(), true);
+      closeModal("menuModal");
+      showToast("シナリオを切り替えました！");
+    }
+    async function applyCustomHO() {
+      const skMap = {};
+      document.getElementById("inSkills").value.split(",").forEach(part => {
+        const [k, v] = part.split(":");
+        if (k && v && !isNaN(parseInt(v.trim()))) skMap[k.trim()] = parseInt(v.trim());
+      });
+      const ct = document.getElementById("inCustomHyp").value.trim();
+      const r = await fetch("/api/v1/player_load_ho", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          system: document.getElementById("inSystem").value,
+          pc_name: document.getElementById("inPcName").value.trim() || "Meu",
+          scenario_title: document.getElementById("inScenario").value.trim() || "カスタムシナリオ",
+          ho_title: document.getElementById("inHoTitle").value.trim() || "配布HO",
+          ho_text: document.getElementById("inHoText").value.trim(),
+          skills: skMap,
+          custom_hypotheses: ct ? [{id: "user_secret_hyp", label_jp: ct.slice(0,26), description: ct}] : [],
+          keep_persistent_memories: document.getElementById("keepMemChk").checked
+        })
+      });
+      render(await r.json(), false);
+      closeModal("menuModal");
+      showToast("シナリオを開始しました！");
+    }
+    async function sendTableLog() {
+      const inp = document.getElementById("logInput");
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = "";
+      document.getElementById("sendBtn").disabled = true;
+      document.getElementById("busyHint").textContent = "⏳ 考え中...";
+      try {
+        const r = await fetch("/api/v1/player_ingest", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            raw_text: txt, default_role: "auto",
+            use_llm: document.getElementById("useLlmChk").checked,
+            auto_roll: document.getElementById("autoRollChk").checked
+          })
+        });
+        render(await r.json(), false);
+      } finally {
+        document.getElementById("sendBtn").disabled = false;
+        document.getElementById("busyHint").textContent = "";
+      }
+    }
+    function quickSampleClue() {
+      const sc = (latestState && latestState.scenario_title) || "";
+      let s = "[メイン] GM : 旧校舎の保健室で古い極秘カルテが見つかる。そこにはMeuの顔写真と共に『被験体04号：記憶消去済・今夜の生贄儀式のおとり役として校舎へ誘導』と記されていた。\n[メイン] 相棒PL : ごめん、実は知ってたんだ…でも絶対に見捨てない、一緒に逃げよう！";
+      if (sc.includes("夜汽車")) s = "[メイン] GM : 封印箱の隙間から呪術的な導火線の音と火薬の臭いが漏れている。さらに車掌室から『護衛の下忍ごと列車を爆破し証拠を隠滅せよ』という上層部の密書が見つかった。";
+      else if (sc.includes("洋館")) s = "[メイン] GM : 書斎の古い家族写真と日記帳を調べると、昨夜22時の犯行時刻に廊下を歩くあなた自身の姿が防犯記録に映っており、あなたが10年前に記憶を封じられた主人の実子だったと判明する。";
+      document.getElementById("logInput").value = s;
+    }
+    function rollRecommended() { rollDirect(recCmd); }
+    async function rollDirect(cmd) {
+      const r = await fetch("/api/v1/player_roll", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({command: cmd, san_loss_fail: 3})
+      });
+      render((await r.json()).state, false);
+    }
+    async function rollSanCheck(loss) {
+      const san = latestState && latestState.stats ? latestState.stats.effective_SAN : 60;
+      const r = await fetch("/api/v1/player_roll", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({command: `1D100<=${san} 【SANチェック】`, san_loss_fail: loss})
+      });
+      render((await r.json()).state, false);
+    }
+    async function recoverRest() {
+      const r = await fetch("/api/v1/player_recover", { method: "POST", headers: {"Content-Type": "application/json"}, body: "{}" });
+      render(await r.json(), false);
+      showToast("落ち着きました！");
+    }
+    async function copyCcfoliaCharacter() {
+      if (!latestState || !latestState.ccfolia_character_json) return;
+      await navigator.clipboard.writeText(JSON.stringify(latestState.ccfolia_character_json));
+      showToast("ココフォリア駒をコピーしました（盤面で Ctrl+V）");
+    }
+    async function copyLastReply() {
+      if (!latestState || !latestState.last_ccfolia_paste) return;
+      await navigator.clipboard.writeText(latestState.last_ccfolia_paste);
+      showToast("返答をコピーしました！");
+    }
+    init();
+  </script>
+</body>
+</html>
