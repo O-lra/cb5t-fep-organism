@@ -1,6 +1,6 @@
 # Meu v25.0-trpg — Local CB5T + FEP-AI Cognitive Organism & Universal TRPG Player (`v21.2` → `v25.0-trpg`)
 
-**Author:** `O-lra` ｜ **X (Twitter):** https://x.com/Olauec
+**Author:** `O-lra` ｜ **X (Twitter):** https://x.com/Olauec ｜ **BOOTH（無料ワンクリック配布）:** https://o0lmeu.booth.pm/items/9538801
 
 ![Meu 30-second Demo](./meu_demo_30s.gif)
 
@@ -13,6 +13,9 @@
 | **`Meu v23.0`** | 3 層局所皮質マイクロサーキット（96 変数 ODE, `0.40ms/step`）＋行動パラメータ同化 PoC | ショック後皮質残響 **10.0 tick**・動作ジャーク **11.5% 改善**・ペルソナ同化 MSE **最大 93.0% 削減** | [README_v23.md](./README_v23.md) |
 | **`Meu v24.1`** | Spot 型 4 足末梢シミュレータ（`/spot`）＋モーター非依存 **空間予測誤差 $\varepsilon_{\text{space}}$ 立体接地**＋オンライン歩幅適応 | 暗闇衝突 **73.1% 削減**・地図精度 **99.1%**・滑り路面適応誤差 **97.7% 削減**（幻の壁 0）・壁チートなし 200 tick 生存 **100%** | [README_v24.md](./README_v24.md) |
 | **`Meu v25.0-trpg`** | **汎用 TRPG プレイヤーコア（`/player`）＋ 5 シーン体験版（`/trpg`）**（768d ゼロ辞書 HO 矛盾覚醒・BCDice/SAN狂気・ココフォリア `Ctrl+V` 駒出力・超シンプルゲームUI ⇄ フル内部脳解析切替） | 未見 3 ジャンル純 PL 自動覚醒 **誤報 0% / 覚醒 100%**・5 シード 4 エンド創発分岐 **100%**・継続探索者の信頼/警戒引き継ぎ実証・Ollama なし単体オフライン起動対応 | [README_v24_trpg.md](./README_v24_trpg.md) |
+| **`Meu v26.0-robot`** | **3D ボクセル空間接地・3D 突風適応・確定的安全ウォッチドッグ RTH**＋PX4 MAVLink / ROS 2 実機ブリッジ雛形（`/api/v1/spatial_error_3d`） | ノイズ $\sigma=0.025\text{m}$ 下で暗闇 3D 柱・天井衝突 **98.3% 削減**（到達 100%）・3D 突風ドリフト **59.1% 削減**（幻の壁 0）・強制 RTH **100%** | [MEU_FIRST_FLIGHT_SPEC.md](./MEU_FIRST_FLIGHT_SPEC.md) |
+
+- 部外者向け全体仕様書（ドローン・農業・工場・介護・TRPG 実用ガイド）：[MEU_FIRST_FLIGHT_SPEC.md](./MEU_FIRST_FLIGHT_SPEC.md)
 
 - 告知テンプレート・30 秒デモ撮影台本：[LAUNCH_KIT.md](./LAUNCH_KIT.md)
 - 3 バージョン直接比較ログ：[comparison_v21_v22_v23.json](./comparison_v21_v22_v23.json)

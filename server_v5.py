@@ -33,6 +33,7 @@ from organism_bridge_v21 import (
 from spot_quadruped_sim_v24 import SpotQuadrupedPeripheralV24
 from trpg_role_inference_v24 import TRPGSessionV24
 from universal_trpg_player_v25 import PRESET_TEMPLATES, UniversalTRPGPlayerV25
+from spatial_3d_drone_v26 import Spatial3DVoxelGroundingV26
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -204,6 +205,7 @@ class SimStateV5:
             pass
         self.trpg = TRPGSessionV24(self)
         self.player = UniversalTRPGPlayerV25(self)
+        self.spatial_3d = Spatial3DVoxelGroundingV26()
         self._refresh_snapshot_cache()
         threading.Thread(target=self._autonomous_life_loop, daemon=True).start()
 
@@ -920,6 +922,27 @@ class Handler(BaseHTTPRequestHandler):
                     ag.emotions["fear"] = 8.0
                     SIM.last_speech = "4足ボディの空間地図と姿勢を初期化して、周囲の探索を始めたよ。"
                 self._send_json(SIM.step_spot(steps=1))
+
+            elif self.path == "/api/v1/spatial_error_3d":
+                # Full 3D Voxel Spatial-VFE + 3D Wind Estimation + Deterministic Safety Watchdog (PX4 / ROS 2 ready!)
+                pred = tuple(float(v) for v in data.get("predicted_pos_3d", [0.0, 0.0, 1.5])[:3])
+                meas = tuple(float(v) for v in data.get("measured_pos_3d", pred)[:3])
+                goal_intent = tuple(float(v) for v in data.get("goal_intent_3d", [0.0, 0.0, 0.0])[:3])
+                bat = float(data.get("battery", SIM._get_agent().battery))
+                hb_age = float(data.get("heartbeat_age_sec", 0.0))
+                fb3 = SIM.spatial_3d.step_3d_feedback(
+                    predicted_pos_3d=pred,
+                    measured_pos_3d=meas,
+                    contact=bool(data.get("contact", False)),
+                    battery_pct=bat,
+                    heartbeat_age_sec=hb_age,
+                )
+                cmd3 = SIM.spatial_3d.avoidance_and_wind_compensation_3d(meas, goal_intent)
+                self._send_json({
+                    "ok": True,
+                    "spatial_3d_feedback": fb3,
+                    "safe_cmd_3d": [round(cmd3[0], 4), round(cmd3[1], 4), round(cmd3[2], 4)],
+                })
 
             elif self.path == "/api/v1/spatial_error":
                 # External physical robot endpoint: push ONLY predicted vs actual 3D spatial position (zero servo RPMs!)

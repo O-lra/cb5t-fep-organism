@@ -1,0 +1,44 @@
+{
+  "system": "Meu v26 3D Voxel Spatial-VFE + Wind Adaptation + Safety Watchdog",
+  "author": "O-lra",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "sensor_noise_std_m": 0.025,
+  "D1_3d_blind_obstacle_and_ceiling": {
+    "baseline_ep2_contacts": {
+      "mean": 48.0,
+      "std": 0.0
+    },
+    "meu_3d_ep2_contacts": {
+      "mean": 0.8,
+      "std": 0.4
+    },
+    "collision_reduction_pct": 98.3,
+    "baseline_goal_reach_rate": 0.0,
+    "meu_3d_goal_reach_rate": 1.0
+  },
+  "D2_3d_crosswind_gust_adaptation": {
+    "baseline_corridor_drift_m": {
+      "mean": 1.1429,
+      "std": 0.0
+    },
+    "meu_wind_adapted_drift_m": {
+      "mean": 0.467,
+      "std": 0.0312
+    },
+    "drift_reduction_pct": 59.1,
+    "phantom_voxels_in_open_wind": {
+      "mean": 0.0,
+      "std": 0.0
+    }
+  },
+  "D3_deterministic_safety_watchdog": {
+    "critical_battery_rth_rate": 1.0,
+    "sensor_timeout_rth_rate": 1.0
+  }
+}
