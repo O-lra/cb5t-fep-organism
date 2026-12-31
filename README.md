@@ -23,6 +23,7 @@ All 5 general-purpose core modules run **100% offline on CPU (NumPy only, zero G
 - [`continuous_world_model_subgoal_v23_3l.py`](./continuous_world_model_subgoal_v23_3l.py) — Continuous probabilistic RLS world model + uncertainty-adaptive horizon + 2-step learned CBF safety barrier (`python continuous_world_model_subgoal_v23_3l.py`)
 - [`hippocampus_neocortex_sleep_v23_3l.py`](./hippocampus_neocortex_sleep_v23_3l.py) — Complementary Learning Systems (Fast Hippocampus + Plastic Neocortex) + offline SWR sleep replay & synaptic pruning (`python hippocampus_neocortex_sleep_v23_3l.py`)
 - [`pure_bio_copy_v23_3l.py`](./pure_bio_copy_v23_3l.py) — Species- & modality-agnostic Zero-Structural-Bias Biological Copy Engine (unbounded log-space genome evolution, Bayesian inverse-variance multi-modal precision fusion, adaptive L2 horizon, and **backprop-free `FeedbackAlignment + Oja` sleep consolidation**: `python pure_bio_copy_v23_3l.py`)
+- [`pure_bio_copy_v23_3l_b.py`](./pure_bio_copy_v23_3l_b.py) — **Model B (Zero-Constant Self-Growing Bio-Copy)**: eliminates remaining design constants via 10-gene log-space metaplasticity (evolved LRs), body-inferred channels/actions, and VFE-driven neocortical neurogenesis & pruning (`python pure_bio_copy_v23_3l_b.py` runs side-by-side Model A vs B benchmark: `-36.2%` VFE, `8.49 ms` sleep)
 
 - 部外者向け全体仕様書（ドローン・農業・工場・介護・TRPG 実用ガイド）：[MEU_FIRST_FLIGHT_SPEC.md](./MEU_FIRST_FLIGHT_SPEC.md)
 
