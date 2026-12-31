@@ -1,4 +1,4 @@
-# Meu v25.0-trpg — Local CB5T + FEP-AI Cognitive Organism & Universal TRPG Player (`v21.2` → `v25.0-trpg`)
+# Meu — Local CB5T + FEP-AI Cognitive Organism & Pure Biological Predictive-Coding Core (`v21.2` → `v23純-3L / Bio-Copy`)
 
 **Author:** `O-lra` ｜ **X (Twitter):** https://x.com/Olauec ｜ **BOOTH（無料ワンクリック配布）:** https://o0lmeu.booth.pm/items/9538801
 
@@ -14,6 +14,15 @@
 | **`Meu v24.1`** | Spot 型 4 足末梢シミュレータ（`/spot`）＋モーター非依存 **空間予測誤差 $\varepsilon_{\text{space}}$ 立体接地**＋オンライン歩幅適応 | 暗闇衝突 **73.1% 削減**・地図精度 **99.1%**・滑り路面適応誤差 **97.7% 削減**（幻の壁 0）・壁チートなし 200 tick 生存 **100%** | [README_v24.md](./README_v24.md) |
 | **`Meu v25.0-trpg`** | **汎用 TRPG プレイヤーコア（`/player`）＋ 5 シーン体験版（`/trpg`）**（768d ゼロ辞書 HO 矛盾覚醒・BCDice/SAN狂気・ココフォリア `Ctrl+V` 駒出力・超シンプルゲームUI ⇄ フル内部脳解析切替） | 未見 3 ジャンル純 PL 自動覚醒 **誤報 0% / 覚醒 100%**・5 シード 4 エンド創発分岐 **100%**・継続探索者の信頼/警戒引き継ぎ実証・Ollama なし単体オフライン起動対応 | [README_v24_trpg.md](./README_v24_trpg.md) |
 | **`Meu v26.0-robot`** | **3D ボクセル空間接地・3D 突風適応・確定的安全ウォッチドッグ RTH**＋PX4 MAVLink / ROS 2 実機ブリッジ雛形（`/api/v1/spatial_error_3d`） | ノイズ $\sigma=0.025\text{m}$ 下で暗闇 3D 柱・天井衝突 **98.3% 削減**（到達 100%）・3D 突風ドリフト **59.1% 削減**（幻の壁 0）・強制 RTH **100%** | [MEU_FIRST_FLIGHT_SPEC.md](./MEU_FIRST_FLIGHT_SPEC.md) |
+| **`Meu v23純-3L / Bio-Copy`** | **無色3階層予測符号化ODE（L0/L1/L2）＋連続RLS世界モデル＆2段CBF安全バリア＋海馬–新皮質CLS睡眠統合＋ゼロ構造バイアス生物コピーエンジン**（Backpropゼロ `FeedbackAlignment+Oja`・非有界ログ空間進化・ベイズ逆分散モダリティ統合・適応ホライズン） | 遅延罠 **50/50 (100%)**・未知7手2段鍵 **40/40 (100%)**・シフト後CBF衝突 **0/30**（8D `0.163 ms`）・睡眠MSE **-64.9%** / 忘却 **-31.1%**・ゼロ外部モデル3個体同時進化 **`1.35秒`**（CPU単体） | [`pure_bio_copy_v23_3l.py`](./pure_bio_copy_v23_3l.py) |
+
+### Latest Pure Biological Autonomous Core (`v23純-3L` + CLS Sleep + Continuous CBF + Zero-Structural-Bias Bio-Copy)
+All 5 general-purpose core modules run **100% offline on CPU (NumPy only, zero GPU, zero external pretrained models, zero character/domain bias)**:
+- [`cortical_microcircuit_v23_jun_3l.py`](./cortical_microcircuit_v23_jun_3l.py) — 3-level colorless predictive-coding ODE (`L0/L1/L2`) + multi-step `Beam-EFE` planning (`python cortical_microcircuit_v23_jun_3l.py`)
+- [`world_model_subgoal_v23_3l.py`](./world_model_subgoal_v23_3l.py) — Online self-learned world model + L2 automatic subgoal chaining (`python world_model_subgoal_v23_3l.py`)
+- [`continuous_world_model_subgoal_v23_3l.py`](./continuous_world_model_subgoal_v23_3l.py) — Continuous probabilistic RLS world model + uncertainty-adaptive horizon + 2-step learned CBF safety barrier (`python continuous_world_model_subgoal_v23_3l.py`)
+- [`hippocampus_neocortex_sleep_v23_3l.py`](./hippocampus_neocortex_sleep_v23_3l.py) — Complementary Learning Systems (Fast Hippocampus + Plastic Neocortex) + offline SWR sleep replay & synaptic pruning (`python hippocampus_neocortex_sleep_v23_3l.py`)
+- [`pure_bio_copy_v23_3l.py`](./pure_bio_copy_v23_3l.py) — Species- & modality-agnostic Zero-Structural-Bias Biological Copy Engine (unbounded log-space genome evolution, Bayesian inverse-variance multi-modal precision fusion, adaptive L2 horizon, and **backprop-free `FeedbackAlignment + Oja` sleep consolidation**: `python pure_bio_copy_v23_3l.py`)
 
 - 部外者向け全体仕様書（ドローン・農業・工場・介護・TRPG 実用ガイド）：[MEU_FIRST_FLIGHT_SPEC.md](./MEU_FIRST_FLIGHT_SPEC.md)
 
