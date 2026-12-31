@@ -160,5 +160,44 @@ python run_speech_grounding_eval_v21.py
 - Sumers, T. R., et al. (2024). *Cognitive Architectures for Language Agents (CoALA)*. TMLR.
 - Taniguchi, T., et al. (2025). *Generative Emergent Communication: Large Language Model is a Collective World Model*. arXiv:2501.00226.
 
+---
+
+## 手法4（73,728変数イベント駆動・脳型実行）＆発達言語・実写視覚・長期計画シリーズ（`C2デカ・イ4`〜`発達10・統合自己モデル`）
+
+単一CPU・GPUなし・逆伝播なし・外部LLM/事前学習重みなし・固定Top-Kなしで、`C2デカ`（`2,304` 変数）を **32倍（`73,728` 連続ODE変数：128コラム×64ch×3階層）** へ拡張し、幼児語創発・2D視線/遮蔽自己推定・VSA3重入れ子構文・4階層腹側視覚野（`V1→V2→V4→IT`）・実写CIFAR-10認識（`70.56%`）・72時間L4アロスタシス・メタ認知まで段階的に統合した13本の純粋科学モジュールです。
+
+| モデル名 | ファイル | 主な特徴・単一CPU実測値 |
+| :--- | :--- | :--- |
+| **`C2デカ・イ4`** | `pure_bio_copy_v23_3l_c2_deka_i4.py` | 128コラム **`73,728` ODE変数**・イベント駆動（固定Top-Kなし・厳密遅延減衰 `exp(-dt/τ)`・E/I 80:20・しきい値0）：平常 `0.8%` (`16.96 ms`) → 危機 `42.2%` 覚醒、深睡眠 `-22.2%` |
+| **`C2デカ・しきい4`** | `pure_bio_copy_v23_3l_c2_deka_shiki4.py` | `73,728` 変数イベント駆動＋実機ハード仕様の明示内受容しきい3点：平常 `9.30 ms` (`0.8%`) → 危機 `11.39 ms` (`41.4%`)、深睡眠 `-22.2%` |
+| **`AC24`** | `pure_bio_copy_v23_3l_ac24.py` | 固定16ニューロン完全静的RAM（組込み/RTOS/FPGA向け）× `73,728` 変数イベント駆動：平常 `9.91 ms` / 危機 `10.02 ms`、深睡眠 `-15.8%` |
+| **`C2デカ4言語`** | `pure_bio_copy_v23_3l_c2_deka4_gengo.py` | 辞書ゼロ幼児語言語野（ウェルニッケ音→映像想起 `0.995+` / ブローカ他者操作 `16.7%→100%` / 目隠し内言2段連鎖 `[7→5]`） |
+| **`C2デカ4言語・発達2`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v2.py` | 2D皮質シート＋長距離白質束（Small-World）・0語から育つ可変語彙・空間重複3語文ゼロショット想像 (`0.9994`)・視覚+因果Lv.2心の理論 (`95.3%`警告 / `95.5%`沈黙) |
+| **`C2デカ4言語・発達3`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v3.py` | 外部遮蔽フラグ `0` の2D視線・遮蔽自己推定層（壁遮蔽/直視/よそ見 3条件全PASS、`0.9 ms`）＋CPUイベント駆動DVS V1（静止背景 `0.0%`） |
+| **`C2デカ4言語・発達4`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v4.py` | VSA巡回畳み込み＋予測符号化「説明消去」による**3重入れ子構文**完全展開 (`6.67 ms`) ＋ 中心窩サッカード (`14.1%`画素・`0.076 ms`) |
+| **`C2デカ4言語・発達5`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v5.py` | 逆伝播ゼロ4階層腹側視覚野 `Retina → V1(8-Gabor) → V2(32-Hebbian) → V4(48-Hebbian) → IT`（`32×32` 位置ズレ `90.6%` / 明暗 `96.9%`、`0.9 ms`） |
+| **`C2デカ4言語・発達6`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v6.py` | 前景・背景（遮蔽バー抑制）層＋30エポック反復学習＋ **`32×32 / 64×64 / 128×128`** マルチ解像度統合（`3.0〜4.4 ms`） |
+| **`C2デカ4言語・発達7`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v7.py` | 自律・課題集中カリキュラム（課題学習）＋多視点ITサブプロトタイプ＋RGB反対色チャネル（全3解像度 `75〜100%` / RGB背景 `100%`、`<2 ms`） |
+| **`C2デカ4言語・発達8・実写`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v8_realphoto.py` | **CIFAR-10 本物の実写カラー写真（未見10,000枚）正答率 `70.56%`**（逆伝播ゼロ・外部重みゼロ・`3.8 ms/枚` CPU） |
+| **`C2デカ4言語・発達9`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v9_longterm.py` | ラベルなし回転実写動画のスローフィーチャー学習（`+8.4 pt`）・VSA構文チャンク＋自己訂正対話・72時間L4アロスタシス長期計画（墜落 `0回` vs 従来 `7回`） |
+| **`C2デカ4言語・発達10・統合自己モデル`** | `pure_bio_copy_v23_3l_c2_deka4_gengo_v10_unified.py` | 全機能統合＋FEPメタ認知（未知画像 `100%` 自律棄却・自信あり実写 `76.2%`）・異分野VSA構造アナロジー（水→電気ゼロショット）・パレート72時間L4計画（墜落 `0回`・仕事 `37`） |
+
+```bash
+# 単一CPU・1コマンド再現例（依存: numpy, pillow ※v8〜v10はCIFAR-10ローカル配置時）
+python pure_bio_copy_v23_3l_c2_deka_i4.py
+python pure_bio_copy_v23_3l_c2_deka_shiki4.py
+python pure_bio_copy_v23_3l_ac24.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v2.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v3.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v4.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v5.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v6.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v7.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v8_realphoto.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v9_longterm.py
+python pure_bio_copy_v23_3l_c2_deka4_gengo_v10_unified.py
+```
+
 ## ライセンス
 [MIT License](./LICENSE)
