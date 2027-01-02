@@ -221,6 +221,9 @@ CPU単体・誤差逆伝播ゼロ・外部LLM不使用を原則に、単一常�
 ```bash
 # 全12系＋実2MP JPEG Base64 VLM＋実音声VAD＋永続状態復元の自動検証
 python pure_bio_copy_v23_3l_c2_deka4_gengo_v50_true_unified_runtime.py
+- [`pure_bio_copy_v23_3l_c2_deka4_gengo_v51_social_hierarchy_secrecy.py`](./pure_bio_copy_v23_3l_c2_deka4_gengo_v51_social_hierarchy_secrecy.py) — Multi-agent dominance/coalition & 3-tier selective secrecy (`PUBLIC` / `IN_GROUP_ONLY` / `PRIVATE_SELF`)
+- [`pure_bio_copy_v23_3l_c2_deka4_gengo_v53_emergent_self_restraint.py`](./pure_bio_copy_v23_3l_c2_deka4_gengo_v53_emergent_self_restraint.py) — Unconstrained commons spontaneous self-restraint emergence via `argmin EFE` + online world-model calibration (zero hardcoded restraint rules)
+- [`pure_bio_copy_v23_3l_c2_deka4_gengo_v54_pure_v50_v51_composite.py`](./pure_bio_copy_v23_3l_c2_deka4_gengo_v54_pure_v50_v51_composite.py) — **Pure `v50`×`v51` Composite Organism (No Artificial Safety Floor)**: unifies all 12 `v50` subsystems (`v46` creativity, `v44` POMDP-MCTS, `v43` social pain/guilt, `v47` GNW/AST, `v42` 6-domain physics) with uncapped `v51` hierarchy, coalition, 3-tier secrecy, and emergent guilt/GNW self-doubt (`0.038s`)
 
 # 対話CLI（ローカル Ollama 等の実VLM/LLMを補綴接続する場合）
 python pure_bio_copy_v23_3l_c2_deka4_gengo_v50_true_unified_runtime.py --interactive --vlm-url http://localhost:11434/v1/chat/completions --llm-url http://localhost:11434/v1/chat/completions
